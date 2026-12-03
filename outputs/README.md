@@ -1,35 +1,35 @@
-# `outputs/` — 统一运行产物目录
+# `outputs/` — 运行产物目录规范
 
-> 所有运行生成的 Trace、基准数据、可视化图表、调试快照与 IR 导出全部归档于此，**绝不污染仓库根目录**，且运行产物默认被 `.gitignore` 忽略（仅保留本说明与目录骨架）。
+所有运行生成的性能追踪文件、基准测试数据、可视化图表、协同调试快照及 IR 转储文件统一存放于本目录。目录骨架与本说明纳入 Git 追踪，具体产物默认由 `.gitignore` 忽略。
 
 ---
 
-## 目录结构与查找规范
+## 目录结构
 
 ```mermaid
 flowchart LR
     OUT["outputs/"] --> T["traces/\nPerfetto 时间线 (*.trace.json)"]
-    OUT --> B["benchmarks/\n性能原始数据 (*.csv, *.json)"]
+    OUT --> B["benchmarks/\n基准测试原始数据 (*.csv, *.json)"]
     OUT --> P["plots/\n可视化图表 (*.png, *.svg)"]
-    OUT --> D["dumps/\n软硬件协同调试快照"]
-    OUT --> I["ir/\n图 IR 与内存规划导出 (*.ir, *.dot)"]
-    D --> DT["dumps/tensors/\n失败算子输入/输出 Tensor"]
-    D --> DC["dumps/commands/\n硬件指令流 CommandLog 反汇编"]
+    OUT --> D["dumps/\n软硬件协同调试转储"]
+    OUT --> I["ir/\n计算图 IR 与内存规划导出 (*.ir, *.dot)"]
+    D --> DT["dumps/tensors/\n异常算子输入/输出张量快照"]
+    D --> DC["dumps/commands/\n硬件 CommandPacket 指令流日志"]
 ```
 
-| 子目录 | 存放内容 | 命名建议 | 对应生成工具 |
+| 子目录 | 存放内容 | 推荐命名格式 | 生成入口 |
 |---|---|---|---|
 | `outputs/traces/` | Perfetto / Chrome Trace 时间线 | `<workload>_<shape>.trace.json` | `hrl_cli --trace ...` |
-| `outputs/benchmarks/` | 性能微基准与对比原始表格 | `<suite>_<backend>.csv` | `bench_gemm --out ...` |
-| `outputs/plots/` | Roofline、加速比、内存占用图 | `roofline_<device>.png` | `tools/plot_roofline.py` |
-| `outputs/dumps/commands/` | 硬件 `CommandPacket` 指令流转储 | `<op>_<shape>.cmd.txt` | `hrl_cli --cmd-dump ...` |
-| `outputs/dumps/tensors/` | 协同调试坏算子 Tensor 快照 | `layer<id>_<op>_{ref,actual}.bin` | `GoldenVerifier` / `tiny_llm` |
-| `outputs/ir/` | 优化前后 Graph IR 与内存布局图 | `<model>_{raw,opt}.ir` | `src/compiler/` (M3) |
+| `outputs/benchmarks/` | 基准测试原始结果表格 | `<suite>_<backend>.csv` | `bench_gemm` / `bench_foundations` |
+| `outputs/plots/` | Roofline、加速比、内存占用图表 | `roofline_<device>.png` | `tools/plot_roofline.py` |
+| `outputs/dumps/commands/` | 硬件指令队列反汇编日志 | `<op>_<shape>.cmd.txt` | `hrl_cli --cmd-dump ...` |
+| `outputs/dumps/tensors/` | 逐层比对异常张量二进制快照 | `layer<id>_<op>_{ref,actual}.bin` | `GoldenVerifier` / `tiny_llm` |
+| `outputs/ir/` | 优化前后计算图 IR 与内存偏移规划 | `<model>_{raw,opt}.ir` | `src/compiler/`（M3） |
 
 ---
 
-## 一键清理运行产物
+## 清理方式
 
 ```bash
-find outputs -type f ! -name 'README.md' ! -name '.gitkeep' -delete
+make clean-outputs
 ```

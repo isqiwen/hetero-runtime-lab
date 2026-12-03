@@ -1,87 +1,88 @@
-# 图解面试高频题速查手册 (`interview_playbook.md`)
+# 核心系统设计问题梳理
 
-> 用法：每题只背 **1 张图 + 3 句话 + 1 个仓库实测数据**，面试时直接画图讲逻辑。
+本文汇总异构计算 Runtime 与 AI 芯片底层软件领域最具代表性的系统设计问题，以“结构图 + 核心要点 + 本仓库实验数据”的形式呈现，便于快速复盘。
 
 ---
 
-## 题 1：LLM 的 Prefill 和 Decode 有什么本质区别？怎么优化？
+## 问题 1：LLM 推理中 Prefill 与 Decode 阶段的瓶颈差异及优化策略
 
 ```mermaid
 flowchart LR
-    subgraph Pre["Prefill (读整段 Prompt, M 很大)"]
-        P1["算术强度高 -> Compute-Bound"] --> P2["优化：Cube/TensorCore + FlashAttn + W8A8"]
+    subgraph Pre["Prefill 阶段 (处理完整 Prompt，M 较大)"]
+        P1["算术强度高 -> 算力受限 (Compute-Bound)"] --> P2["优化方向：矩阵计算单元映射、FlashAttention、W8A8"]
     end
-    subgraph Dec["Decode (每次生 1 Token, M 很小)"]
-        D1["算术强度极低 -> Memory-Bound"] --> D2["优化：W4A16 减权重带宽 + Batching + Paged KV + Graph Replay"]
+    subgraph Dec["Decode 阶段 (单步生成 1 Token，M 较小)"]
+        D1["算术强度低 -> 带宽受限 (Memory-Bound)"] --> D2["优化方向：W4A16 仅权重量化、Batching、Paged KV、Graph Replay"]
     end
 ```
 
-**3 句必杀结论**：
-1. Prefill 是大矩阵乘（GEMM），卡 **算力** 和 Attention 的 $O(N^2)$ 显存读写；
-2. Decode 退化为矩阵乘向量（GEMV），卡 **权重 + KV Cache 的 HBM 带宽** 和小算子 Launch 开销；
-3. **本仓库实测（RTX 4060 Ti `bench_gemm`）**：`M=1` 与 `M=8` 耗时几乎相同（`~30.5 us`），Batch=8 算力直接白嫖翻 8 倍（`68.6 -> 548.4 GFLOPS`）。
+**核心要点**：
+1. Prefill 阶段线性层为大尺寸 GEMM，性能瓶颈主要在矩阵计算单元利用率以及 Attention 的 $O(N^2)$ 中间显存访问。
+2. Decode 阶段线性层退化为 GEMV（或极小 Batch GEMM），瓶颈集中在模型权重与 KV Cache 的 HBM 读取带宽，以及高频短算子的 Host 发射开销。
+3. **本仓库实测数据（RTX 4060 Ti，`bench_gemm`）**：`M=1` 与 `M=8` 的单次耗时接近（约 `30.5 us`），而 `M=8` 时有效算力由 `68.6 GFLOPS` 提升至 `548.4 GFLOPS`（约 8 倍），直观验证了 Decode 阶段的带宽瓶颈特性与 Batching 收益。
 
 ---
 
-## 题 2：自研 NPU（带片上 SRAM）与 GPU 的 Runtime 核心差异？
+## 问题 2：带显式片上 SRAM 的自研 NPU 与 GPU 在 Runtime 设计上的核心差异
 
-| 对比项 | GPU (CUDA) | 自研 NPU (DSA / SimNPU) |
+| 维度 | GPU（CUDA 架构） | 自研 NPU（如 SimNPU / 典型 DSA） |
 |---|---|---|
-| **片上内存** | 硬件 Cache 自动管 + SharedMem | **显式 Scratchpad SRAM，软件全权负责搬进搬出** |
-| **数据搬运** | 线程访存隐式搬运 | **独立 DMA 引擎** + 严格对齐（如 256B） |
-| **核心调度** | 隐藏线程延迟（Warp 切换） | **Tiling 切块 + Ping/Pong 双缓冲 + Fence 同步 DMA/Cube** |
+| **片上存储管理** | 硬件自动管理 L1/L2 Cache + 可编程 Shared Memory | 显式片上 Scratchpad SRAM，完全由编译器与 Runtime 调度数据搬运 |
+| **数据搬运机制** | 线程访存指令隐式触发（及 `cp.async`） | 独立 DMA 引擎执行片内外搬运，通常有严格地址与长度对齐约束（如 256B） |
+| **并发与同步重心** | 高占用率多线程切换隐藏访存延迟 | 显式分块（Tiling）、Ping/Pong 双缓冲及跨引擎 Fence 同步 |
 
-> **本仓库实测**：`SimNpuDevice` 建模了 2MB SRAM 约束下的自动 Tile 切分与 DMA/Cube 乒乓双缓冲，在 Perfetto 中可直接看到 Overlap 从 0% 提升到 50%~87.5%。
+- **本仓库对应验证**：`SimNpuDevice` 建模了 2MB 片上 SRAM 约束下的分块选择、DMA/Cube 异步调度及双缓冲重叠率计算，可在 Perfetto 中直接观测流水线重叠变化。
 
 ---
 
-## 题 3：芯片早期 Bring-up，模型掉点或性能不达标怎么排错？
+## 问题 3：芯片早期 Bring-up 阶段出现精度异常或性能不达标时的系统排查路径
 
 ```mermaid
 flowchart LR
-    Bug["芯片异常"] --> Acc["精度不对：\n1.固定输入比 Golden (Cosine/SNR)\n2.逐层二分定位首个坏算子\n3.查对齐/布局/Fence/累加溢出"]
-    Bug --> Perf["性能不达标：\n1.看 Perfetto 找空隙 (Launch / Bubble)\n2.看 Roofline 定性 (算力 / 带宽)\n3.对症下药 (融合/双缓冲/量化)"]
+    Bug["芯片或仿真异常"] --> Acc["精度异常排查：\n1. 固定输入对比 CPU FP32 参考值\n2. 逐层二分定位首个发散算子\n3. 核查对齐、布局、同步与累加位宽"]
+    Bug --> Perf["性能异常排查：\n1. 通过 Perfetto 定位发射空隙与流水气泡\n2. 结合 Roofline 判定算力或带宽受限\n3. 按瓶颈类型实施对应优化"]
 ```
 
-**面试官最爱听的 4 个具体硬件坑**：
-1. DMA 首地址/长度未满足 **256B 对齐** 或尾部 Tail Tile 越界；
-2. 上下游 **Layout 错配**（上游产出 `FractalNZ`，下游按 `RowMajor` 读）；
-3. DMA 和 Cube 之间少插 **Fence** 导致竞态（还没搬完就算了）；
-4. INT8 乘加未用 **INT32 累加器** 或 FP16 Softmax 未减最大值导致溢出 NaN。
+**早期软硬件协同调试常见根因**：
+1. DMA 源/目的地址或搬运长度未满足硬件 Burst 对齐（如 256B），或分块边界（Tail Tile）处理越界。
+2. 上下游算子数据布局不一致（如上游输出 `FractalNZ`，下游按 `RowMajor` 解析）。
+3. 异步引擎间缺少 `Fence` 同步原语，导致读后写/写后读（RAW/WAR）数据竞争。
+4. 低精度算子未使用足够位宽的累加器（如 INT8 未采用 INT32 累加）或 FP16 指数运算未做最大值归一化导致溢出。
 
 ---
 
-## 题 4：算子融合与布局优化何时提速，何时反而变慢？
+## 问题 4：算子融合与数据布局优化的收益来源及负优化边界
 
 ```mermaid
 flowchart LR
-    OK["正向收益：\n砍掉中间 HBM 读写 + 减少 Kernel Launch"]
-    BAD["负优化边界：\n融合过深 -> 寄存器/SRAM 爆掉 -> Spill 或双缓冲退化\n无收益的布局转换 -> 白花额外 DMA 带宽"]
+    OK["正向收益：\n减少中间张量 HBM 读写次数 + 降低 Kernel Launch 开销"]
+    BAD["负优化风险：\n过度融合导致寄存器溢出或 SRAM 压力过大（双缓冲退化）\n缺乏全局规划的布局转换引入额外 DMA 开销"]
 ```
 
-- **原则**：Memory-Bound 链路（`Residual + RMSNorm`、`Bias + SiLU + Mul`）优先融；布局转换靠编译期 **全局传播 + 抵消冗余转换**，权重全部离线重排。
+- **工程原则**：优先融合访存密集型算子链（如 `Residual + RMSNorm`、`Bias + SiLU + Mul`）；常量权重布局转换在编译期离线完成，激活张量通过布局传播（Layout Propagation）尽量消除冗余转换。
 
 ---
 
-## 题 5：Runtime 为什么要自建内存池？异步执行有什么大坑？
+## 问题 5：Runtime 内存池的必要性及异步执行下的核心风险
 
 ```mermaid
 flowchart LR
-    M1["动态请求 -> Caching Allocator\nSize-Class 分桶 + Split/Coalesce + 256B 对齐"]
-    M2["静态计算图 -> Static Memory Planner\nLiveness 活跃区间复用 -> 运行期零 malloc"]
-    PIT["最大异步坑：Host 释放 != Device 用完\n必须绑定 Event 延迟回收 (Deferred Free)！"]
+    M1["动态请求 -> 缓存分配器 (Caching Allocator)\nSize-Class 分桶 + Split/Coalesce + 256B 对齐"]
+    M2["静态计算图 -> 静态内存规划 (Static Memory Planner)\n基于生命周期区间复用固定偏移，运行期零分配"]
+    PIT["异步回收风险：Host 侧逻辑释放 != Device 执行完毕\n必须绑定同步 Event 实现延迟回收 (Deferred Free)"]
     M1 --> PIT
 ```
 
 ---
 
-## 6. JD 全要素 10 秒速查表
+## 知识主题速查索引
 
-| 面试官问到 | 直接翻开哪篇笔记 | 直接展示仓库哪部分 |
+| 讨论主题 | 技术文档 | 对应代码与工具 |
 |---|---|---|
-| 硬件与瓶颈分析 | [L1 硬件与 Roofline](notes/01_hardware_and_roofline.md) | `bench_gemm` + `plot_roofline.py` |
-| Runtime / 内存 / 指令队列 | [L2 Runtime 与内存](notes/02_runtime_and_memory.md) | `include/hrl/hal/` + `src/runtime/` |
-| GEMM / 布局 / 量化 | [L3 GEMM 与量化](notes/03_gemm_layout_and_quant.md) | `src/backends/` + `src/kernels/` |
-| LLM 推理 / KV Cache | [L4 LLM 推理](notes/04_llm_inference_engine.md) | `workloads/tiny_llm/` |
-| 图优化 / MLIR / Triton | [L5 图 IR 与编译](notes/05_graph_ir_and_compiler.md) | `src/ir/` + `src/compiler/` + `labs/` |
-| 协同调试 / Perfetto | [L6 协同排错](notes/06_codebug_and_profiling.md) | `src/debug/` + `src/profiler/` + `inspect_trace.py` |
+| 底层 C++ / OS / 浮点 / 并行基础 | [L0-A 至 L0-E](learning_map.md) | `benchmarks/bench_foundations.cpp` |
+| 硬件层级与 Roofline 分析 | [L1 硬件与 Roofline](notes/01_hardware_and_roofline.md) | `bench_gemm`、`tools/plot_roofline.py` |
+| Runtime 调度、命令队列与内存规划 | [L2 Runtime 与内存](notes/02_runtime_and_memory.md) | `include/hrl/hal/`、`src/runtime/` |
+| GEMM、双缓冲、布局与量化 | [L3 算子与量化](notes/03_gemm_layout_and_quant.md) | `src/backends/`、`src/kernels/` |
+| LLM 推理、FlashAttention 与 KV Cache | [L4 LLM 推理引擎](notes/04_llm_inference_engine.md) | `workloads/tiny_llm/` |
+| 图优化、Lowering 与编译器生态 | [L5 图 IR 与编译](notes/05_graph_ir_and_compiler.md) | `src/ir/`、`src/compiler/`、`labs/` |
+| 协同调试与 Perfetto 性能剖析 | [L6 调试与剖析](notes/06_codebug_and_profiling.md) | `src/debug/`、`src/profiler/`、`tools/inspect_trace.py` |

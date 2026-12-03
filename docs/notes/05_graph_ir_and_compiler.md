@@ -1,93 +1,91 @@
-# L5 计算图 IR、优化 Pass 与 AI 编译器生态
+# L5：计算图 IR、优化 Pass 与 AI 编译器生态
 
-> 一句话主旨：**编译器在“运行前”把算子拼好、切好、排好内存，让 Runtime 在“运行时”只管高速执行。**
+核心目标：掌握计算图级优化的核心变换（融合、拆分、布局传播、量化与指令 Lowering），明确主流 AI 编译工具链各层级的职责边界。
 
 ---
 
-## 1. 从模型到硬件指令流的编译流水线
+## 1. 从计算图到硬件指令流的编译管线
 
 ```mermaid
 flowchart LR
-    G0["原始 Graph IR\n(SSA DAG)"]
-    P1["Pass 1: 推导与清理\nShape/Layout + 常量折叠 + DCE"]
-    P2["Pass 2: 算子融合\n省 HBM + 省 Launch"]
-    P3["Pass 3: 算子拆分\n适配片上 SRAM 容量"]
-    P4["Pass 4: 布局 & 量化\n消多余 Repack + W8A8/W4A16"]
-    P5["Pass 5: 静态规划 & Lowering\n分配偏移 + 生成 CommandPacket"]
+    G0["原始 Graph IR\n（SSA DAG 表示）"]
+    P1["Pass 1：推导与化简\nShape/Layout 推导、常量折叠、DCE"]
+    P2["Pass 2：算子融合\n减少 HBM 访存与 Launch 次数"]
+    P3["Pass 3：算子拆分\n适配片上 SRAM 容量约束"]
+    P4["Pass 4：布局与量化\n消除冗余转换、W8A8/W4A16 改写"]
+    P5["Pass 5：静态规划与 Lowering\n分配内存偏移、生成 CommandPacket"]
 
     G0 --> P1 --> P2 --> P3 --> P4 --> P5
 ```
 
 ---
 
-## 2. 四大核心图优化 Pass 图解
+## 2. 四类典型图优化 Pass
 
-### 2.1 算子融合（Operator Fusion）—— 砍掉中间 HBM 读写
+### 2.1 算子融合（Operator Fusion）
 
 ```mermaid
 flowchart LR
-    subgraph Before["融合前：3 次 Launch，中间结果写回 HBM 2 次"]
-        B1["Add"] -- "写/读 HBM" --> B2["RMSNorm"] -- "写/读 HBM" --> B3["Quantize"]
+    subgraph Before["融合前：3 次算子发射，2 次中间张量 HBM 读写"]
+        B1["Add"] -- "写回/重读 HBM" --> B2["RMSNorm"] -- "写回/重读 HBM" --> B3["Quantize"]
     end
-    subgraph After["融合后：1 次 Launch，全程在寄存器/SRAM 完成"]
+    subgraph After["融合后：1 次发射，中间数据保留于寄存器或片上 SRAM"]
         A1["Fused_Add_RMSNorm_Quant"]
     end
 ```
 
-> **负优化警惕**：融合过度会导致寄存器/SRAM 爆掉（Register Spill 或双缓冲退化），需要代价模型（Cost Model）卡上限。
+- 融合边界需受代价模型约束：过度融合可能导致寄存器溢出（Register Spill）、GPU 占用率下降或 NPU 双缓冲因 SRAM 不足退化为单缓冲。
 
-### 2.2 算子拆分（Tiling / Splitting）—— 塞进片上 SRAM
+### 2.2 算子拆分（SRAM Tiling / Splitting）
 
 ```mermaid
 flowchart LR
-    Big["大 GEMM (4096×4096)\n装不进 2MB SRAM"] --> T1["Tile(0,0) DMA+Cube"]
-    Big --> T2["Tile(0,1) DMA+Cube"]
-    Big --> T3["... 流水线调度 ..."]
+    Big["大尺寸 GEMM（4096×4096）\n超出 2MB 片上 SRAM 容量"] --> T1["Tile(0,0) DMA + Cube"]
+    Big --> T2["Tile(0,1) DMA + Cube"]
+    Big --> T3["后续分块流水调度"]
 ```
 
-### 2.3 布局传播与消除（Layout Cancellation）
+### 2.3 布局传播与冗余消除（Layout Cancellation）
 
 ```mermaid
 flowchart LR
-    subgraph Before["局部各自转换：白白多搬 2 次数据"]
+    subgraph Before["局部独立决策：引入 2 次多余数据重排"]
         L1["GEMM1 (NZ)"] --> L2["NZ -> ND"] --> L3["ReLU (ND)"] --> L4["ND -> NZ"] --> L5["GEMM2 (NZ)"]
     end
-    subgraph After["布局传播后：ReLU 逐元素支持 NZ，中间转换直接抵消！"]
+    subgraph After["全局布局传播：逐元素算子支持 NZ 布局，冗余转换自动抵消"]
         R1["GEMM1 (NZ)"] --> R2["ReLU (NZ)"] --> R3["GEMM2 (NZ)"]
     end
 ```
 
 ### 2.4 图级量化改写（PTQ Lowering）
 
-- 离线阶段：常量权重提前量化 + `FractalNZ` 离线重排（**零运行期开销**）。
-- 图改写阶段：`FP16 Linear` -> `W4A16 FusedDequantGemm`（Decode）或 `Q -> W8A8 Gemm -> DQ`（Prefill）。
+- 编译期离线完成常量权重对称/分组量化与 `FractalNZ` 布局重排。
+- 图优化阶段根据目标阶段自动改写：`FP16 Linear` 降级为 `W4A16 FusedDequantGemm`（Decode）或 `Q -> W8A8 Gemm -> DQ`（Prefill）。
 
 ---
 
-## 3. 面试加分项：LLVM / MLIR / TVM / XLA / Triton 分别管哪一段？
-
-很多人搞混这些名字，看下面一张层次图立刻清晰：
+## 3. 主流 AI 编译器工具链分层定位
 
 ```mermaid
 flowchart TD
-    L_TOP["高层计算图优化 (Graph Level)：融合 / 布局 / 静态内存 / 跨算子调度\n代表：XLA (HLO) / TVM Relay & Relax / MLIR (TOSA, StableHLO)"]
-    L_MID["中层张量循环与分块 (Tensor & Loop Level)：Tiling / 向量化 / 双缓冲\n代表：MLIR (Linalg, Affine, SCF) / TVM TensorIR / Triton (Tile 级 DSL)"]
-    L_LOW["底层指令与寄存器代码生成 (Codegen Level)：指令调度 / 寄存器分配 / 机器码\n代表：LLVM IR -> PTX / x86 / 自研 NPU ISA"]
+    L_TOP["高层计算图表示与优化（Graph Level）：图融合、布局优化、静态内存规划\n代表框架：XLA (HLO) / TVM (Relay, Relax) / MLIR (TOSA, StableHLO)"]
+    L_MID["中层张量与循环调度（Tensor & Loop Level）：分块 Tiling、向量化、双缓冲\n代表框架：MLIR (Linalg, Affine, SCF) / TVM (TensorIR) / Triton"]
+    L_LOW["底层目标代码生成（Codegen Level）：指令选择、寄存器分配、指令调度\n代表框架：LLVM IR -> PTX / x86 / 自研 NPU 目标指令集"]
 
     L_TOP --> L_MID --> L_LOW
 ```
 
-| 工具 | 一句话定位 | 与 Runtime 工程师的关系 |
+| 工具 | 核心定位 | 与 Runtime 开发的协作界面 |
 |---|---|---|
-| **XLA** | TensorFlow / JAX 生态的整图编译器（HLO） | 理解整图融合与 Buffer Assignment 思想 |
-| **TVM** | 经典端到端 AI 编译器（Relay/Relax + TensorIR 自动调优） | 学习 Schedule（Split/Reorder/Bind/CacheRead）思想 |
-| **MLIR** | **现代 AI 芯片编译器的通用乐高底座**（多级 Dialect 渐进 Lowering） | 自研芯片团队最常用，用来把高层图逐级降到自研 NPU 指令 |
-| **Triton** | 面向 Block/Tile 级的 Python GPU 算子编程语言 | 快速写融合算子原型（RMSNorm/FlashAttn），自动管 SharedMem/合并访存 |
-| **LLVM** | 底层编译后端（指令选择、寄存器分配、指令调度） | 最终吐出目标芯片机器码或 PTX 的底层引擎 |
+| **XLA** | TensorFlow / JAX 生态整图编译器（基于 HLO） | 理解静态 Buffer Assignment 与整图融合策略 |
+| **TVM** | 端到端张量编译框架（Relax 图层 + TensorIR 调度层） | 理解循环变换原语（Split / Reorder / Bind / CacheRead） |
+| **MLIR** | 多级中间表示基础设施，支持自定义 Dialect 渐进 Lowering | 自研芯片工具链常用底座，负责从高层图逐步降级至硬件指令 |
+| **Triton** | 面向 Block/Tile 粒度的 Python GPU Kernel 编程语言 | 快速原型化融合算子，自动管理 SharedMem 与合并访存 |
+| **LLVM** | 通用编译器后端框架 | 执行指令选择、指令调度、寄存器分配并生成底层目标码 |
 
 ---
 
-## 4. 本仓库对应位置
+## 4. 仓库代码映射
 
-- Graph IR 与 PassManager 蓝图：[src/ir/README.md](../../src/ir/README.md)、[src/compiler/README.md](../../src/compiler/README.md)（Milestone 3 实现）
-- 加分项实验区：[labs/compiler_ecosystem/README.md](../../labs/compiler_ecosystem/README.md)（本机已自带 `llvm-19-dev`）
+- Milestone 3 图 IR 与 PassManager 规划：[src/ir/README.md](../../src/ir/README.md)、[src/compiler/README.md](../../src/compiler/README.md)
+- 编译器生态独立实验区：[labs/compiler_ecosystem/README.md](../../labs/compiler_ecosystem/README.md)

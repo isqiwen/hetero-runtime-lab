@@ -1,15 +1,15 @@
-# `src/kernels/` — Operator Library & Kernel Optimization Lab
+# `src/kernels/` — 核心算子库与多级性能优化
 
-Planned for **Milestone 2 (Sprint 2)**.
+规划里程碑：**M2（算子与量化）**。
 
-## Operator Roadmap
+## 算子规划
 
-| Operator | Optimization Progression | Primary Bottleneck |
+| 算子 | 优化演进路线 | 主要瓶颈 |
 |---|---|---|
-| **GEMM** | Naive -> `i-k-j` -> L1/L2 Tiling -> Register Packing + AVX2/FMA (CPU); Shared-Mem Tiling -> Vectorized `float4` -> Register Micro-Tile -> Double Buffering -> WMMA/Tensor Core (CUDA) | Compute-Bound (Prefill) / Memory-Bound (Decode) |
-| **Quantized GEMM** | `W8A8` INT8 GEMM (per-channel scale) & `W4A16` / `W8A16` group-wise fused dequant + MatMul | HBM Bandwidth (LLM Decode) |
-| **RMSNorm** | Naive 2-pass -> Single-pass Warp/SIMD reduction -> Fused `Residual + RMSNorm` | Memory-Bound |
-| **RoPE** | Precomputed cos/sin table -> In-place vectorized rotary embedding | Memory-Bound |
-| **SwiGLU** | Separate `SiLU` + `Mul` -> Fused single-pass kernel | Memory-Bound |
-| **Attention** | Naive `QK^T -> Softmax -> PV` -> **FlashAttention** (online softmax tiled in SRAM/SharedMem, $O(N)$ HBM) | Memory-Bound / SRAM-Constrained |
-| **Layout Repack** | `RowMajor` <-> `ColMajor` <-> `FractalNZ` (`16x16` block tiling) | Memory Coalescing / Bank Conflict |
+| **GEMM** | CPU：Naive -> `i-k-j` -> L1/L2 分块 -> Panel Packing + AVX2/FMA<br>CUDA：16×16 SharedMem -> `float4` 向量化 -> 寄存器微块 -> 双缓冲 -> WMMA | Compute-Bound（Prefill） / Memory-Bound（Decode） |
+| **量化 GEMM** | `W8A8` INT8（Per-Channel Scale + INT32 累加）；`W4A16` / `W8A16` 分组片上融合反量化 | HBM 读取带宽（LLM Decode） |
+| **RMSNorm** | 两遍扫描 -> 单遍 Warp/SIMD 归约 -> 融合 `Residual + RMSNorm` | Memory-Bound |
+| **RoPE** | 预计算 `cos`/`sin` 查找表 -> 原地向量化旋转 | Memory-Bound |
+| **SwiGLU** | 独立 `SiLU` + `Mul` -> 单遍融合 Kernel | Memory-Bound |
+| **Attention** | 标准 `QK^T -> Softmax -> PV` -> FlashAttention（片上 Online Softmax，$O(N)$ HBM 读写） | 显存带宽与片上 SRAM 容量 |
+| **Layout Repack** | `RowMajor` <-> `ColMajor` <-> `FractalNZ`（`16x16` 子块） | 合并访存与 Bank 冲突 |

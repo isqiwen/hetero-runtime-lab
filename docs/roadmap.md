@@ -1,42 +1,42 @@
-# 双轨演进路线图 (`roadmap.md`)
+# 开发路线图
 
-> 策略：**先用 4 周打通面试最高频的 4 个里程碑（M1–M4），再按需向编译器生态与系统级能力深耕（M5–M8）。**
+本项目采用分阶段迭代模式：第一阶段（M0–M4）聚焦构建端到端的异构 Runtime 与轻量级推理闭环；第二阶段（M5–M8）逐步扩展至 AI 编译器生态与系统级调度能力。
 
 ---
 
-## 1. 演进总览图
+## 1. 阶段演进
 
 ```mermaid
 flowchart LR
-    M0["M0 基座 (已完成)\nHAL + CPU/SimNPU/CUDA\nTrace + Verifier + Roofline"]
-    M1["M1 Runtime 核心\n内存池 + 静态规划\n异步 Stream/Fence"]
+    M0["M0 工程基座 (已完成)\nHAL + CPU/SimNPU/CUDA\nTrace + Verifier + Roofline"]
+    M1["M1 运行时核心\n缓存内存池 + 静态规划\n异步 Stream 与 Fence"]
     M2["M2 算子与量化\nGEMM 多级优化\nFlashAttn + W4A16/W8A8"]
-    M3["M3 图 IR 与 Pass\n融合 / SRAM 拆分\n布局消除 + 指令 Lowering"]
-    M4["M4 Tiny-LLM 闭环\nPrefill/Decode\nPaged KV + 故障注入排错"]
-    M5["M5+ 长期深耕\nMLIR / Triton / TensorCore\nContinuous Batching"]
+    M3["M3 图 IR 与编译 Pass\n算子融合与 SRAM 拆分\n布局优化 + 指令 Lowering"]
+    M4["M4 极简 LLM 闭环\nPrefill/Decode\nPaged KV + 故障注入验证"]
+    M5["M5+ 进阶扩展\nMLIR / Triton / TensorCore\nContinuous Batching"]
 
     M0 --> M1 --> M2 --> M3 --> M4 --> M5
 ```
 
 ---
 
-## 2. 轨道 A：4 周面试高 ROI 冲刺表
+## 2. 第一阶段里程碑（M0–M4）
 
-| 周期 | 里程碑 | 对应学习笔记 | 要写的核心代码 | 量化验收成果（写进简历 / 面试展示） |
+| 里程碑 | 建议周期 | 关联技术文档 | 核心开发任务 | 量化验收标准 |
 |---|---|---|---|---|
-| **已完成** | **M0 基座** | [L1 硬件与 Roofline](notes/01_hardware_and_roofline.md) | `core`、`hal`、三后端、`tracer`、`verifier` | 三预设测试全绿 + Roofline 图 + Perfetto Trace |
-| **Week 1** | **M1 Runtime** | [L2 Runtime 与内存](notes/02_runtime_and_memory.md) | `src/runtime/`: CachingAllocator、StaticMemoryPlanner、StreamScheduler | 分配耗时降 >50x；静态规划峰值内存降 40%~70%；异步重叠率对比 |
-| **Week 2** | **M2 算子优化** | [L3 GEMM 与量化](notes/03_gemm_layout_and_quant.md) | `src/kernels/`: CPU/CUDA GEMM 演进、RMSNorm/RoPE/FlashAttn、FractalNZ、W4A16/W8A8 | GEMM 阶梯加速曲线 + `M=1` Decode 带宽利用率提升 |
-| **Week 3** | **M3 图编译** | [L5 图 IR 与编译](notes/05_graph_ir_and_compiler.md) | `src/ir/` + `src/compiler/`: Graph IR、融合/拆分/布局/PTQ/Lowering | 融合前后 HBM 流量 & Launch 次数对比 + 自动生成 SimNPU 指令流 |
-| **Week 4** | **M4 LLM & Co-Debug** | [L4 LLM 推理](notes/04_llm_inference_engine.md) & [L6 协同排错](notes/06_codebug_and_profiling.md) | `workloads/tiny_llm/` + 故障注入复现器 | 端到端 Prefill/Decode + Paged KV + 3 类硬件 Bug 现场定界演示 |
+| **M0 基座** | 已完成 | [L0 筑基](learning_map.md) / [L1 硬件](notes/01_hardware_and_roofline.md) | `core`、`hal`、三后端、`tracer`、`verifier`、`bench_foundations` | `release`/`asan`/`cuda-release` 测试全通过，Roofline 与 Trace 链路跑通 |
+| **M1 运行时** | 第 1 周 | [L2 Runtime](notes/02_runtime_and_memory.md) | `src/runtime/`：缓存分配器、静态内存规划器、异步 Stream 调度 | 分配延迟相对原生接口降低 1–2 个数量级；静态规划峰值内存降低 40%–70%；验证异步流水重叠率 |
+| **M2 算子库** | 第 2 周 | [L3 算子与量化](notes/03_gemm_layout_and_quant.md) | `src/kernels/`：CPU/CUDA 多级 GEMM、RMSNorm/RoPE/FlashAttention、FractalNZ、W4A16/W8A8 | 输出多版本 GEMM 加速比曲线与 Roofline 利用率，全部算子通过数值校验 |
+| **M3 图编译** | 第 3 周 | [L5 图编译器](notes/05_graph_ir_and_compiler.md) | `src/ir/`、`src/compiler/`：SSA Graph IR、融合/拆分/布局消除/量化 Pass 及指令 Lowering | 输出优化前后 IR 对比、HBM 访存降幅及自动生成的 `SimNPU` 指令流 |
+| **M4 推理闭环** | 第 4 周 | [L4 LLM](notes/04_llm_inference_engine.md) / [L6 调试](notes/06_codebug_and_profiling.md) | `workloads/tiny_llm/` + 故障注入测试框架 | 跑通 Prefill/Decode 与 Paged KV Cache，支持 3 类典型硬件异常的自动定界 |
 
 ---
 
-## 3. 轨道 B：长期深耕路线（3–6 个月）
+## 3. 第二阶段扩展规划（M5–M8）
 
-| 阶段 | 深耕方向 | 落点目录 | 核心产出 |
+| 阶段 | 方向 | 对应目录 | 核心内容 |
 |---|---|---|---|
-| **M5** | **AI 编译器实战（JD 加分项）** | `labs/compiler_ecosystem/` | MLIR `linalg` Tiling Lowering + Triton Fused RMSNorm/FlashAttn vs 手写 CUDA 对比 |
-| **M6** | **极致 GPU/NPU Kernel** | `src/backends/cuda/` & `sim_npu/` | Tensor Core (`wmma`/`mma.sync`)、`cp.async`、FlashDecoding、KV Cache INT8 |
-| **M7** | **服务调度与多卡互联** | `src/runtime/` | Continuous Batching、Tensor Parallelism (`AllReduce` 通信与计算重叠建模) |
-| **M8** | **底层系统与驱动工程** | `src/hal/` & `tools/` | `perf` / `ncu` 深度分析、稳定 C ABI 封装、零拷贝 RingBuffer IPC |
+| **M5** | **编译器生态实践** | `labs/compiler_ecosystem/` | MLIR `linalg` 分块 Lowering；Triton 融合算子与手写 CUDA 性能及 PTX 对比 |
+| **M6** | **高阶算子与特性** | `src/backends/cuda/`、`sim_npu/` | Tensor Core（`wmma`/`mma.sync`）、`cp.async` 异步拷贝、FlashDecoding、KV Cache 量化 |
+| **M7** | **服务调度与多卡模型** | `src/runtime/` | Continuous Batching、张量并行 `AllReduce` 通信与计算重叠建模 |
+| **M8** | **底层系统与接口封装** | `src/hal/`、`tools/` | `perf`/`ncu` 性能剖析、稳定 C ABI 封装、零拷贝 RingBuffer 通信原型 |

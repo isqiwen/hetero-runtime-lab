@@ -1,27 +1,27 @@
-# 系统架构图解 (`architecture.md`)
+# 系统架构说明
 
-> 设计核心：**用最干净的零依赖 C++20 骨架，串起“模型 -> 图优化 -> Runtime 调度 -> 异构硬件 -> 协同排错”全链路。**
+本项目采用零外部依赖的 C++20 核心架构，围绕“计算图表示 -> 编译优化 -> 运行时内存与调度 -> 异构设备执行 -> 协同观测验证”组织各模块边界。
 
 ---
 
-## 1. 全栈分层与数据流
+## 1. 分层数据流
 
 ```mermaid
 flowchart TD
-    M["模型输入：Tiny-LLM / JSON Graph / CLI"]
-    IR["1. Graph IR：张量描述 + 拓扑校验"]
-    PASS["2. PassManager：融合 / SRAM 拆分 / 布局消除 / PTQ 量化"]
-    MEM["3. StaticMemoryPlanner：生命周期分析 -> HBM/SRAM 偏移复用"]
-    CMD["4. CommandLowering：生成硬件 CommandPacket 指令流"]
-    RT["5. Runtime Executor：内存池 + 多 Stream/Fence + Paged KV"]
+    M["模型与负载：Tiny-LLM / JSON Graph / CLI"]
+    IR["1. Graph IR：张量描述、拓扑排序与合法性校验"]
+    PASS["2. PassManager：算子融合 / SRAM 拆分 / 布局优化 / 量化改写"]
+    MEM["3. StaticMemoryPlanner：生命周期分析与静态内存偏移复用"]
+    CMD["4. CommandLowering：生成硬件 CommandPacket 指令序列"]
+    RT["5. Runtime Executor：缓存分配器 / 多 Stream 与 Fence / Paged KV Cache"]
 
     subgraph HAL["统一硬件抽象层 IDevice"]
-        CPU["CPU Golden\n精度真值参考"]
-        CUDA["CUDA Backend\nRTX 4060 Ti 实机"]
-        NPU["SimNPU Backend\n虚拟自研 NPU 仿真"]
+        CPU["CPU 后端\nFP32 参考基准"]
+        CUDA["CUDA 后端\nGPU 实机执行"]
+        NPU["SimNPU 后端\n虚拟 NPU 功能与周期仿真"]
     end
 
-    OBS["观测闭环：GoldenVerifier (Cosine/SNR) + Perfetto Tracer + Roofline"]
+    OBS["观测与验证：GoldenVerifier (Cosine/SNR) + Perfetto Tracer + Roofline"]
 
     M --> IR --> PASS --> MEM --> CMD --> RT --> HAL
     HAL --> OBS
@@ -29,7 +29,7 @@ flowchart TD
 
 ---
 
-## 2. 核心对象关系（`Tensor` / `Buffer` / `IDevice`）
+## 2. 核心类型与接口边界
 
 ```mermaid
 classDiagram
@@ -56,23 +56,26 @@ classDiagram
         +Gemm(a, b, c, stats)
         +CommandLog()
     }
-    Tensor --> Buffer : 零拷贝共享
-    IDevice ..> Buffer : 分配与释放
-    IDevice ..> Tensor : 执行算子
+    Tensor --> Buffer : 共享内存引用
+    IDevice ..> Buffer : 设备内存管理
+    IDevice ..> Tensor : 算子执行
 ```
+
+- `Buffer`：采用 RAII 管理底层内存并绑定设备专属释放器，记录容量、对齐粒度、设备类型及存储空间（`Host` / `DeviceHBM` / `DeviceSRAM`）。
+- `Tensor`：持有 `std::shared_ptr<Buffer>` 与视图元数据（`Shape`、`Strides`、`DType`、`Layout`、`byte_offset`），支持零拷贝 `View()` 操作。
 
 ---
 
-## 3. SimNPU 虚拟自研芯片内部模型
+## 3. SimNPU 虚拟加速器模型
 
 ```mermaid
 flowchart LR
-    Host["Host Runtime\n提交 CommandPacket"] --> RB["RingBuffer\n指令队列 + Doorbell"]
+    Host["Host Runtime\n提交 CommandPacket"] --> RB["RingBuffer\n命令队列与 Doorbell"]
     RB --> PCIE["PCIe DMA\n(~25 GB/s)"]
-    RB --> DMA["片上 DMA\n(512 GB/s, 256B对齐)"]
-    RB --> CUBE["Cube 矩阵核\n(16T FP32 / 64T FP16)"]
-    RB --> VEC["Vector 向量核\n(Norm / RoPE / Act)"]
-    RB --> SYNC["Sync 单元\n(Fence Signal/Wait)"]
+    RB --> DMA["片上 DMA\n(512 GB/s, 256B 对齐)"]
+    RB --> CUBE["Cube 矩阵单元\n(16T FP32 / 64T FP16)"]
+    RB --> VEC["Vector 向量单元\n(Norm / RoPE / Act)"]
+    RB --> SYNC["Sync 同步单元\n(Fence Signal/Wait)"]
 
     PCIE <--> HBM["片外 HBM"]
     DMA <--> HBM
@@ -85,10 +88,10 @@ flowchart LR
 
 ---
 
-## 4. 三层软硬件协同验证闭环
+## 4. 三层协同验证机制
 
-| 验证层级 | 工具 / 模块 | 解决什么问题 |
+| 验证层级 | 对应组件 | 验证目标 |
 |---|---|---|
-| **1. 算子级真值校验** | `GoldenVerifier` (`src/debug/verifier.cpp`) | 检查 `max_abs`、`Cosine`、`SNR`、`worst_index` |
-| **2. 指令流快照回放** | `IDevice::CommandLog()` (`CommandPacket`) | 复现单算子硬件下发参数（Shape、Tile、字节数、周期） |
-| **3. 流水线与 Roofline** | `ChromeTraceWriter` + `inspect_trace.py` + `plot_roofline.py` | 区分 Host Launch 开销、DMA/Cube 气泡、算力/带宽瓶颈 |
+| **算子数值一致性** | `GoldenVerifier`（`src/debug/verifier.cpp`） | 检查 `max_abs`、`max_rel`、`Cosine Similarity`、`SNR (dB)` 与最大误差索引 |
+| **硬件指令快照** | `IDevice::CommandLog()`（`CommandPacket`） | 记录下发引擎、分块维度、搬运字节数与仿真周期，辅助问题复现 |
+| **时间线与瓶颈分析** | `ChromeTraceWriter`、`inspect_trace.py`、`plot_roofline.py` | 定位 Host 发射开销、DMA/Cube 流水气泡及算力/带宽瓶颈 |

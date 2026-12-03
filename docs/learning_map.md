@@ -1,66 +1,66 @@
-# 学习全景图：从底层基础（L0）到 AI 芯片 Runtime 实战（L6）
+# 知识体系导图（L0 至 L6）
 
-> 原则：**先打牢 L0 地基（C++ / OS / 数学 / 并行），再循序深入 L1–L6（硬件 -> Runtime -> 算子 -> LLM -> 编译器 -> 排错）**。每关均有图解笔记 + 本仓库可运行代码。
+本导图按由浅入深的顺序组织异构计算 Runtime 领域的核心知识模块，并与本仓库代码和微基准建立一一对应关系。
 
 ---
 
-## 1. 七阶成长路线图（L0 筑基 -> L6 实战）
+## 1. 七阶知识演进路径
 
 ```mermaid
 flowchart LR
-    L0["L0 筑基地基 (5篇+实测)\nC++/OS/张量/并行/ABI"]
-    L1["L1 硬件与 Roofline\nCPU/GPU/NPU\n算力墙/内存墙"]
-    L2["L2 Runtime 骨架\n内存池 + 静态规划\nRingBuffer + Fence"]
-    L3["L3 算子与量化\nGEMM + 双缓冲\nFractalNZ + W4A16"]
-    L4["L4 LLM 推理引擎\nPrefill/Decode\nFlashAttn + PagedKV"]
-    L5["L5 图编译与工具链\nGraph IR + 融合/拆分\nMLIR/Triton 定位"]
-    L6["L6 软硬件协同调试\nGolden Diff + Perfetto\nBring-up 排错树"]
+    L0["L0 底层基础 (5篇+实测)\nC++ / OS / 张量 / 并行 / ABI"]
+    L1["L1 硬件与 Roofline\nCPU/GPU/NPU\n算力墙与内存墙"]
+    L2["L2 运行时核心\n内存池与静态规划\nRingBuffer 与 Fence"]
+    L3["L3 算子与量化\nGEMM 与双缓冲\nFractalNZ 与 W4A16"]
+    L4["L4 LLM 推理引擎\nPrefill 与 Decode\nFlashAttn 与 PagedKV"]
+    L5["L5 图编译与工具链\nGraph IR 与优化 Pass\nMLIR / Triton / LLVM"]
+    L6["L6 协同调试与剖析\nGolden Diff 与 Perfetto\n异常定位决策树"]
 
     L0 --> L1 --> L2 --> L3 --> L4 --> L5 --> L6
 ```
 
 ---
 
-## 2. 完整阶梯学习表（读什么 + 懂什么 + 对应代码）
+## 2. 阶段清单与代码索引
 
-### 第一阶段：L0 筑基篇（基础打牢固，后续不发懵）
+### 第一部分：L0 底层基础
 
-| 阶段 | 图解笔记（按顺序读） | 必须吃透的 3 个硬核基础 | 对应本仓库真代码 |
+| 编号 | 文档 | 核心知识点 | 对应代码与实验 |
 |---|---|---|---|
-| **L0-A** | [00a_cpp_systems_foundations.md](notes/00a_cpp_systems_foundations.md) | 1. 内存对齐与伪共享（64B/256B）<br>2. RAII / Move / 智能指针选型<br>3. 无锁 RingBuffer 的 `acquire/release` 内存序 | `tensor.{hpp,cpp}`、`sim_npu_device.cpp`、`CMakePresets.json(asan)` |
-| **L0-B** | [00b_arch_and_linux_os.md](notes/00b_arch_and_linux_os.md) | 1. Cache Line 与空间/时间局部性<br>2. 虚拟内存与 **Pinned 锁页内存**（DMA 零中转）<br>3. `ioctl` vs `mmap` 门铃 & 中断 vs 轮询 | `cpu_device.cpp`、`sim_npu_device.cpp` |
-| **L0-C** | [00c_math_tensor_and_fp.md](notes/00c_math_tensor_and_fp.md) | 1. Tensor 一维内存 + `Shape`/`Strides` 零拷贝<br>2. FP32 / FP16 / BF16 / FP8 / INT8 位宽与溢出<br>3. GEMM $2MNK$ 心算与 Softmax/RMSNorm 公式 | `types.cpp`、`tensor.cpp`、`verifier.cpp` |
-| **L0-D** | [00d_parallel_simd_and_gpu.md](notes/00d_parallel_simd_and_gpu.md) | 1. CPU OpenMP + AVX2 SIMD 向量化<br>2. GPU `Grid -> Block -> Warp(32) -> Thread`<br>3. **合并访存 / Bank Conflict / Occupancy** | `cpu_device.cpp`、`cuda_device.cu`、`bench_foundations` |
-| **L0-E** | [00e_linux_deploy_abi_and_dist.md](notes/00e_linux_deploy_abi_and_dist.md) | 1. `.a`/`.so` 与 `ldd`/`nm`/`RPATH` 排错<br>2. **为何芯片 SDK 对外必须用 `extern "C"` ABI**<br>3. 多卡 DP / TP / PP 与通信计算重叠 | `CMakeLists.txt`、`Makefile`、`.github/workflows/ci.yml` |
+| **L0-A** | [现代 C++ 系统编程基础](notes/00a_cpp_systems_foundations.md) | 1. 内存对齐与 64B 伪共享<br>2. RAII、移动语义与智能指针开销<br>3. 无锁队列 `acquire`/`release` 内存序 | `tensor.{hpp,cpp}`、`bench_foundations`、`CMakePresets.json(asan)` |
+| **L0-B** | [计算机体系结构与 Linux 基础](notes/00b_arch_and_linux_os.md) | 1. Cache Line 与空间/时间局部性<br>2. 虚拟内存与锁页内存（Pinned Memory）<br>3. `ioctl`/`mmap` 通信与中断/轮询权衡 | `cpu_device.cpp`、`sim_npu_device.cpp`、`bench_foundations` |
+| **L0-C** | [张量存储、浮点格式与算子数学](notes/00c_math_tensor_and_fp.md) | 1. 一维连续存储与 `Shape`/`Strides` 视图<br>2. FP32/BF16/FP16/FP8/INT8 位宽与溢出<br>3. GEMM $2MNK$ 估算与归一化算子公式 | `types.cpp`、`tensor.cpp`、`verifier.cpp`、`bench_foundations` |
+| **L0-D** | [SIMD 与 GPU 并行计算基础](notes/00d_parallel_simd_and_gpu.md) | 1. OpenMP 核间并行与 AVX2 SIMD<br>2. GPU `Grid -> Block -> Warp(32) -> Thread`<br>3. 合并访存、SharedMem Bank 冲突与占用率 | `cpu_device.cpp`、`cuda_device.cu`、`bench_foundations_cuda.cu` |
+| **L0-E** | [Linux 库部署、C ABI 与多卡并行](notes/00e_linux_deploy_abi_and_dist.md) | 1. `.a`/`.so` 链接与 `ldd`/`nm`/`RPATH` 排错<br>2. `extern "C"` 不透明句柄与 ABI 稳定性<br>3. 多卡 DP/TP/PP 并行与通信计算重叠 | `CMakeLists.txt`、`Makefile`、`.github/workflows/ci.yml` |
 
-### 第二阶段：L1 -> L6 领域进阶与实战篇
+### 第二部分：L1 至 L6 领域进阶
 
-| 阶段 | 图解笔记（按顺序读） | 核心要懂的 3 件事 | 对应仓库代码 / 里程碑 |
+| 编号 | 文档 | 核心知识点 | 对应代码与里程碑 |
 |---|---|---|---|
-| **L1 硬件** | [01_hardware_and_roofline.md](notes/01_hardware_and_roofline.md) | 1. GPU 隐式缓存 vs NPU 显式 SRAM<br>2. PCIe/HBM/SRAM 带宽数量级<br>3. 10 秒看懂 Roofline 拐点 | `hrl_cli`、`bench_gemm`、`plot_roofline.py` |
-| **L2 核心** | [02_runtime_and_memory.md](notes/02_runtime_and_memory.md) | 1. RingBuffer / Doorbell / Fence 交互<br>2. 内存池与异步延迟释放（Deferred Free）<br>3. 静态内存规划（Liveness 区间复用） | `src/hal/`、`src/backends/sim_npu/`、[M1] `src/runtime/` |
-| **L3 算子** | [03_gemm_layout_and_quant.md](notes/03_gemm_layout_and_quant.md) | 1. GEMM 分块与乒乓双缓冲甘特图<br>2. RowMajor vs `FractalNZ` 布局<br>3. `W8A8` vs `W4A16` 量化取舍 | `src/backends/`、[M2] `src/kernels/` |
-| **L4 LLM** | [04_llm_inference_engine.md](notes/04_llm_inference_engine.md) | 1. Prefill（算力墙）vs Decode（带宽墙）<br>2. FlashAttention 如何砍掉 $O(N^2)$ 读写<br>3. Paged KV Cache 类比 OS 分页消碎片 | `bench_gemm`、[M4] `workloads/tiny_llm/` |
-| **L5 编译** | [05_graph_ir_and_compiler.md](notes/05_graph_ir_and_compiler.md) | 1. 算子融合/拆分与布局消除<br>2. Graph IR 如何 Lower 成硬件指令流<br>3. LLVM / MLIR / TVM / XLA / Triton 定位 | [M3] `src/ir/`、`src/compiler/`、`labs/compiler_ecosystem/` |
-| **L6 排错** | [06_codebug_and_profiling.md](notes/06_codebug_and_profiling.md) | 1. 精度不对：二分 + Golden Diff + 查指令<br>2. 性能不达标：Perfetto 找空隙 + Roofline<br>3. Bring-up 5 大常见硬件坑 | `src/debug/`、`src/profiler/`、`inspect_trace.py` |
+| **L1** | [异构硬件与 Roofline 模型](notes/01_hardware_and_roofline.md) | 1. GPU 隐式缓存与 NPU 显式 SRAM 差异<br>2. PCIe/HBM/SRAM 带宽层级<br>3. Roofline 算术强度与瓶颈判定 | `hrl_cli`、`bench_gemm`、`plot_roofline.py` |
+| **L2** | [Runtime 架构、调度与内存管理](notes/02_runtime_and_memory.md) | 1. RingBuffer、Doorbell 与 Fence 协同流程<br>2. 缓存内存池与异步延迟释放机制<br>3. 静态内存规划（生命周期区间复用） | `src/hal/`、`src/backends/sim_npu/`、[M1] `src/runtime/` |
+| **L3** | [GEMM 优化、数据布局与量化](notes/03_gemm_layout_and_quant.md) | 1. 分块复用与 Ping/Pong 双缓冲流水<br>2. `RowMajor` 与 `FractalNZ` 布局权衡<br>3. `W8A8` 与 `W4A16`/`W8A16` 量化原理 | `src/backends/`、[M2] `src/kernels/` |
+| **L4** | [大语言模型推理引擎](notes/04_llm_inference_engine.md) | 1. Prefill（算力受限）与 Decode（带宽受限）<br>2. FlashAttention 片上 Online Softmax<br>3. Paged KV Cache 分页内存管理 | `bench_gemm`、[M4] `workloads/tiny_llm/` |
+| **L5** | [计算图 IR 与编译优化](notes/05_graph_ir_and_compiler.md) | 1. 算子融合、SRAM 拆分与布局传播消除<br>2. 图 IR 到硬件指令流的 Lowering 流程<br>3. XLA/TVM/MLIR/Triton/LLVM 分层定位 | [M3] `src/ir/`、`src/compiler/`、`labs/compiler_ecosystem/` |
+| **L6** | [软硬件协同调试与性能分析](notes/06_codebug_and_profiling.md) | 1. 精度异常的二分定位与 5 类硬件根因<br>2. Perfetto 时间线识别 Launch/Bubble 瓶颈<br>3. Golden Diff 指标判据 | `src/debug/`、`src/profiler/`、`inspect_trace.py` |
 
 ---
 
-## 3. 每天 1 小时推荐节奏（理论 + 动手闭环）
+## 3. 建议学习闭环
 
 ```mermaid
 flowchart TD
-    A["15 分钟：看 1 篇图解笔记\n吃透里面的图与速查表"] --> B["30 分钟：对照仓库代码阅读 / 动手改写\n跑 CTest 与 Benchmark"]
-    B --> C["15 分钟：看图复盘\nPerfetto Trace / Roofline 图 + 尝试口述给面试官"]
-    C --> D["打卡进入下一关"]
+    A["1. 阅读对应阶段图解文档\n掌握核心概念、图表与公式"] --> B["2. 对照仓库源码并运行实验\n执行 make foundations / demo / bench"]
+    B --> C["3. 复盘量化指标\n结合 Roofline 图与 Perfetto Trace 总结规律"]
+    C --> D["4. 进入下一阶段或开展对应里程碑编码"]
 ```
 
 ---
 
-## 4. 全仓库核心文档索引
+## 4. 关联文档
 
-- 整体架构一图看懂：[architecture.md](architecture.md)
-- 4 周冲刺 & 长期路线：[roadmap.md](roadmap.md)
-- 图解高频面试题库：[interview_playbook.md](interview_playbook.md)
-- 架构选型记录：[adr/0001-layered-hal-and-sim-npu.md](adr/0001-layered-hal-and-sim-npu.md)
-- 统一产物目录规范：[../outputs/README.md](../outputs/README.md)
+- 系统架构说明：[architecture.md](architecture.md)
+- 开发路线图：[roadmap.md](roadmap.md)
+- 核心系统设计问答：[interview_playbook.md](interview_playbook.md)
+- 架构决策记录：[adr/0001-layered-hal-and-sim-npu.md](adr/0001-layered-hal-and-sim-npu.md)
+- 运行产物目录规范：[../outputs/README.md](../outputs/README.md)
