@@ -84,7 +84,7 @@ flowchart TD
 
 ## 环境与依赖
 
-核心库 `hrl_core` 保持零第三方 C++ 依赖（不引入 Conan / vcpkg），基础工具链与可选组件如下：
+核心库 `hrl_core` 仅依赖 C++20 标准库，基础工具链与可选组件如下：
 
 | 类别 | 依赖项 | 是否必需 | 说明 |
 |---|---|---|---|
@@ -97,7 +97,7 @@ flowchart TD
 
 ## 快速开始
 
-所有运行产物默认输出至 [`outputs/`](outputs/README.md) 对应子目录（已由 `.gitignore` 排除，不污染仓库根目录）。默认构建预设为 `PRESET=cuda-release`，无 GPU 环境可指定 `PRESET=release`。
+默认构建预设为 `PRESET=cuda-release`（无 GPU 环境可指定 `PRESET=release`），运行产物统一输出至 [`outputs/`](outputs/README.md)。
 
 ```bash
 make test           # 编译并运行单元测试与跨后端一致性测试（make asan 启用 ASan/UBSan）
