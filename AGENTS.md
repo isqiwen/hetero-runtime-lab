@@ -16,7 +16,7 @@
   - `tools/`：Python 离线分析与绘图脚本（`inspect_trace.py`、`plot_roofline.py`）。
   - `outputs/`：唯一允许写入运行产物的根目录（按 `traces/`、`benchmarks/`、`plots/`、`dumps/{commands,tensors}/`、`ir/` 分类归档）。
   - `labs/`：与主 C++ 构建解耦的编译器生态实验区（MLIR / Triton / LLVM）。
-  - `docs/`：系统架构、路线图、知识体系导图与 L0–L6 技术文档。
+  - `docs/`：系统架构、路线图、知识体系导图与 01–11 专题技术笔记。
 
 ---
 
@@ -33,7 +33,7 @@
 - **构建系统**：CMake >= 3.24 + Ninja + [CMakePresets.json](CMakePresets.json)，优先使用 [Makefile](Makefile) 快捷命令：
   - `make test`（默认 `PRESET=cuda-release`；无 GPU 使用 `make PRESET=release test`）
   - `make asan`（ASan + UBSan 内存与未定义行为检查）
-  - `make foundations`（L0 硬件基础微基准）
+  - `make foundations`（基础硬件微基准）
   - `make demo` / `make bench` / `make clean-outputs`
 - **CUDA 工具链说明**：在 glibc >= 2.41（如 Debian 13）搭配 CUDA 12.4 环境下，`nvcc` 的 `cudafe++` 与系统 `mathcalls.h` 存在已知冲突。`cuda-release` 预设默认使用 Clang 19 原生编译 CUDA（`CMAKE_CUDA_COMPILER=clang++`），`cuda-nvcc-release` 供兼容 `nvcc` 的发行版使用。
 

@@ -10,7 +10,7 @@ help:
 	@echo "  make asan           Build and run tests under ASan + UBSan"
 	@echo "  make demo           Run hrl_cli cross-backend demo + trace summary -> outputs/"
 	@echo "  make bench          Run LLM GEMM benchmark + SimNPU Roofline plot -> outputs/"
-	@echo "  make foundations    Run L0 hardware micro-benchmarks (FalseSharing/Cache/FP/CUDA)"
+	@echo "  make foundations    Run hardware foundation micro-benchmarks (FalseSharing/Cache/FP/CUDA)"
 	@echo "  make clean-outputs  Remove generated artifacts in outputs/ (keeps folder skeleton)"
 	@echo "  make clean-build    Remove build/ directory"
 

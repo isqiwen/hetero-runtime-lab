@@ -1,4 +1,4 @@
-# L0D：并行计算基础（CPU SIMD 与 GPU 执行模型）
+# 04. 并行计算基础：CPU SIMD 与 GPU 执行模型
 
 核心目标：理解 CPU 向量化并行、GPU SIMT 线程层级以及决定异构算子性能的三大硬件约束（合并访存、Bank 冲突、占用率）。
 
@@ -94,4 +94,4 @@ GPU Shared Memory 在硬件上按 4 字节字宽划分为 **32 个独立存储�
 
 - CPU OpenMP 并行实现：[cpu_device.cpp](../../src/backends/cpu/cpu_device.cpp)
 - GPU `16x16` Shared Memory 分块 GEMM：[cuda_device.cu](../../src/backends/cuda/cuda_device.cu)
-- 合并访存与 Bank 冲突实机对比：运行 `make foundations` 查看 `[L0D1]` 与 `[L0D2]` 指标
+- 合并访存与 Bank 冲突实机对比：运行 `make foundations` 查看 `Exp 4` 与 `Exp 5` 指标

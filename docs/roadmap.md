@@ -24,11 +24,11 @@ flowchart LR
 
 | 里程碑 | 建议周期 | 关联技术文档 | 核心开发任务 | 量化验收标准 |
 |---|---|---|---|---|
-| **M0 基座** | 已完成 | [L0 筑基](learning_map.md) / [L1 硬件](notes/01_hardware_and_roofline.md) | `core`、`hal`、三后端、`tracer`、`verifier`、`bench_foundations` | `release`/`asan`/`cuda-release` 测试全通过，Roofline 与 Trace 链路跑通 |
-| **M1 运行时** | 第 1 周 | [L2 Runtime](notes/02_runtime_and_memory.md) | `src/runtime/`：缓存分配器、静态内存规划器、异步 Stream 调度 | 分配延迟相对原生接口降低 1–2 个数量级；静态规划峰值内存降低 40%–70%；验证异步流水重叠率 |
-| **M2 算子库** | 第 2 周 | [L3 算子与量化](notes/03_gemm_layout_and_quant.md) | `src/kernels/`：CPU/CUDA 多级 GEMM、RMSNorm/RoPE/FlashAttention、FractalNZ、W4A16/W8A8 | 输出多版本 GEMM 加速比曲线与 Roofline 利用率，全部算子通过数值校验 |
-| **M3 图编译** | 第 3 周 | [L5 图编译器](notes/05_graph_ir_and_compiler.md) | `src/ir/`、`src/compiler/`：SSA Graph IR、融合/拆分/布局消除/量化 Pass 及指令 Lowering | 输出优化前后 IR 对比、HBM 访存降幅及自动生成的 `SimNPU` 指令流 |
-| **M4 推理闭环** | 第 4 周 | [L4 LLM](notes/04_llm_inference_engine.md) / [L6 调试](notes/06_codebug_and_profiling.md) | `workloads/tiny_llm/` + 故障注入测试框架 | 跑通 Prefill/Decode 与 Paged KV Cache，支持 3 类典型硬件异常的自动定界 |
+| **M0 基座** | 已完成 | [基础篇 01–05](learning_map.md) / [06. 硬件与 Roofline](notes/06_hardware_and_roofline.md) | `core`、`hal`、三后端、`tracer`、`verifier`、`bench_foundations` | `release`/`asan`/`cuda-release` 测试全通过，Roofline 与 Trace 链路跑通 |
+| **M1 运行时** | 第 1 周 | [07. Runtime 与内存](notes/07_runtime_and_memory.md) | `src/runtime/`：缓存分配器、静态内存规划器、异步 Stream 调度 | 分配延迟相对原生接口降低 1–2 个数量级；静态规划峰值内存降低 40%–70%；验证异步流水重叠率 |
+| **M2 算子库** | 第 2 周 | [08. 算子与量化](notes/08_gemm_layout_and_quant.md) | `src/kernels/`：CPU/CUDA 多级 GEMM、RMSNorm/RoPE/FlashAttention、FractalNZ、W4A16/W8A8 | 输出多版本 GEMM 加速比曲线与 Roofline 利用率，全部算子通过数值校验 |
+| **M3 图编译** | 第 3 周 | [10. 图 IR 与编译](notes/10_graph_ir_and_compiler.md) | `src/ir/`、`src/compiler/`：SSA Graph IR、融合/拆分/布局消除/量化 Pass 及指令 Lowering | 输出优化前后 IR 对比、HBM 访存降幅及自动生成的 `SimNPU` 指令流 |
+| **M4 推理闭环** | 第 4 周 | [09. LLM 与多卡](notes/09_llm_inference_and_scaling.md) / [11. 协同调试](notes/11_codebug_and_profiling.md) | `workloads/tiny_llm/` + 故障注入测试框架 | 跑通 Prefill/Decode 与 Paged KV Cache，支持 3 类典型硬件异常的自动定界 |
 
 ---
 

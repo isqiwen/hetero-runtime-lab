@@ -28,23 +28,40 @@ flowchart TD
 
 ---
 
-## 技术文档导航（由基础至进阶）
+## 项目文档
 
-| 阶段 | 文档 | 核心主题 |
-|---|---|---|
-| **总览** | [知识体系导图](docs/learning_map.md) | L0 至 L6 阶梯式知识结构与实践索引 |
-| **L0A** | [现代 C++ 系统编程基础](docs/notes/00a_cpp_systems_foundations.md) | 内存对齐、伪共享、RAII、移动语义、无锁内存序与检错工具 |
-| **L0B** | [计算机体系结构与 Linux 基础](docs/notes/00b_arch_and_linux_os.md) | Cache 局部性、锁页内存（Pinned Memory）、`mmap`/`ioctl`、中断与轮询 |
-| **L0C** | [张量存储、浮点格式与算子数学](docs/notes/00c_math_tensor_and_fp.md) | Shape/Strides 视图、IEEE 754 浮点位宽、GEMM 与归一化算子分析 |
-| **L0D** | [SIMD 与 GPU 并行计算基础](docs/notes/00d_parallel_simd_and_gpu.md) | OpenMP/AVX2、SIMT 线程层级、合并访存、Bank 冲突与占用率 |
-| **L0E** | [Linux 库部署、C ABI 与多卡并行](docs/notes/00e_linux_deploy_abi_and_dist.md) | 静/动态库排错、`extern "C"` ABI 边界、DP/TP/PP 通信模型 |
-| **L1** | [异构硬件与 Roofline 模型](docs/notes/01_hardware_and_roofline.md) | CPU/GPU/NPU 架构差异、存储层级带宽、Roofline 瓶颈判定 |
-| **L2** | [Runtime 架构、调度与内存管理](docs/notes/02_runtime_and_memory.md) | RingBuffer/Doorbell/Fence 交互、缓存内存池、静态内存规划 |
-| **L3** | [GEMM 优化、数据布局与量化](docs/notes/03_gemm_layout_and_quant.md) | 矩阵分块、双缓冲流水、RowMajor 与 FractalNZ、W8A8 与 W4A16 |
-| **L4** | [大语言模型推理引擎](docs/notes/04_llm_inference_engine.md) | Transformer 瓶颈分布、Prefill 与 Decode、FlashAttention、Paged KV Cache |
-| **L5** | [计算图 IR 与编译优化](docs/notes/05_graph_ir_and_compiler.md) | 算子融合/拆分、布局传播消除、指令 Lowering、MLIR/Triton/LLVM 分层 |
-| **L6** | [软硬件协同调试与性能分析](docs/notes/06_codebug_and_profiling.md) | 精度排错决策树、性能排错决策树、Perfetto 时间线分析 |
-| **参考** | [系统架构说明](docs/architecture.md) · [开发路线图](docs/roadmap.md) · [核心问题梳理](docs/interview_playbook.md) | 模块设计、阶段里程碑与典型系统设计问答 |
+| 文档 | 内容概览 |
+|---|---|
+| [系统架构说明](docs/architecture.md) | 整体分层数据流、HAL 对象关系、SimNPU 仿真模型与验证闭环 |
+| [开发路线图](docs/roadmap.md) | M0–M4 核心里程碑与 M5–M8 进阶扩展规划 |
+| [知识体系导图](docs/learning_map.md) | 基础篇（01–05）至进阶篇（06–11）知识脉络与代码映射 |
+| [核心系统设计问题](docs/interview_playbook.md) | Runtime 典型系统设计问题、结构图与本仓库实测数据 |
+| [架构决策记录（ADR-0001）](docs/adr/0001-layered-hal-and-sim-npu.md) | 分层 HAL 与 CPU/CUDA/SimNPU 三后端选型权衡 |
+
+---
+
+## 专题技术笔记（由基础至进阶）
+
+### 基础篇（01–05）：前置系统与并行基础
+
+| 文档 | 核心主题 |
+|---|---|
+| [01. 现代 C++ 系统编程基础](docs/notes/01_cpp_systems_foundations.md) | 内存对齐、伪共享、RAII、移动语义、无锁内存序与检错工具 |
+| [02. 计算机体系结构与 Linux 系统基础](docs/notes/02_arch_and_linux_os.md) | Cache 局部性、锁页内存（Pinned Memory）、`mmap`/`ioctl`、中断与轮询 |
+| [03. 张量存储原理、浮点格式与算子数学](docs/notes/03_math_tensor_and_fp.md) | Shape/Strides 视图、IEEE 754 浮点位宽、GEMM 与归一化算子分析 |
+| [04. 并行计算基础：CPU SIMD 与 GPU 执行模型](docs/notes/04_parallel_simd_and_gpu.md) | OpenMP/AVX2、SIMT 线程层级、合并访存、Bank 冲突与占用率 |
+| [05. Linux 静/动态库部署与 C ABI 边界](docs/notes/05_linux_deploy_and_c_abi.md) | `.a`/`.so` 链接、`ldd`/`nm`/`RPATH` 排错与 `extern "C"` ABI 规范 |
+
+### 进阶篇（06–11）：异构 Runtime 核心领域
+
+| 文档 | 核心主题 |
+|---|---|
+| [06. 异构硬件架构与 Roofline 性能模型](docs/notes/06_hardware_and_roofline.md) | CPU/GPU/NPU 架构差异、存储层级带宽、Roofline 瓶颈判定 |
+| [07. Runtime 架构、指令调度与内存管理](docs/notes/07_runtime_and_memory.md) | RingBuffer/Doorbell/Fence 交互、缓存内存池、静态内存规划 |
+| [08. 核心算子优化：GEMM、双缓冲、数据布局与量化](docs/notes/08_gemm_layout_and_quant.md) | 矩阵分块、双缓冲流水、RowMajor 与 FractalNZ、W8A8 与 W4A16 |
+| [09. 大语言模型推理引擎与多卡并行扩展](docs/notes/09_llm_inference_and_scaling.md) | Prefill 与 Decode、FlashAttention、Paged KV Cache、DP/TP/PP 多卡并行 |
+| [10. 计算图 IR、优化 Pass 与 AI 编译器生态](docs/notes/10_graph_ir_and_compiler.md) | 算子融合/拆分、布局传播消除、指令 Lowering、MLIR/Triton/LLVM 分层 |
+| [11. 软硬件协同调试与性能分析方法](docs/notes/11_codebug_and_profiling.md) | 精度排错决策树、性能排错决策树、Perfetto 时间线分析 |
 
 ---
 
@@ -84,7 +101,7 @@ flowchart TD
 
 ```bash
 make test           # 编译并运行单元测试与跨后端一致性测试（make asan 启用 ASan/UBSan）
-make foundations    # 运行 L0 基础硬件微基准（伪共享、Cache 局部性、浮点精度、GPU 合并访存与 Bank 冲突）
+make foundations    # 运行基础硬件微基准（伪共享、Cache 局部性、浮点精度、GPU 合并访存与 Bank 冲突）
 make demo           # 运行跨后端 GEMM 校验，导出 Perfetto Trace 与指令流日志至 outputs/
 make bench          # 运行 LLM Prefill/Decode GEMM 基准并生成 Roofline 图至 outputs/
 make clean-outputs  # 清理 outputs/ 下的运行产物（保留目录结构）

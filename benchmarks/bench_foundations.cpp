@@ -24,7 +24,7 @@ double ElapsedMs(Clock::time_point t0, Clock::time_point t1) {
   return std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(t1 - t0).count();
 }
 
-// ---- Exp 1 (L0A): False Sharing ----
+// ---- Exp 1 (01_cpp): False Sharing ----
 struct PackedCounters {
   std::atomic<uint64_t> a{0};
   std::atomic<uint64_t> b{0};
@@ -67,16 +67,16 @@ void RunFalseSharingExp(std::ostream& out, std::ostream& csv) {
   const double padded_ms = ElapsedMs(t1, Clock::now());
   const double speedup = packed_ms / std::max(padded_ms, 1e-6);
 
-  out << "[L0A] False Sharing (2 threads x 30M atomic adds)\n"
+  out << "[Exp 1] False Sharing (2 threads x 30M atomic adds)\n"
       << "  Same Cache Line (Packed) : " << packed_ms << " ms\n"
       << "  alignas(64) Separated    : " << padded_ms << " ms\n"
       << "  Speedup                  : " << speedup << "x\n\n";
 
-  csv << "L0A,false_sharing_packed," << packed_ms << ",ms,1.00\n";
-  csv << "L0A,false_sharing_padded," << padded_ms << ",ms," << speedup << "\n";
+  csv << "01_cpp,false_sharing_packed," << packed_ms << ",ms,1.00\n";
+  csv << "01_cpp,false_sharing_padded," << padded_ms << ",ms," << speedup << "\n";
 }
 
-// ---- Exp 2 (L0B): CPU Cache Spatial Locality (i-j-k vs i-k-j) ----
+// ---- Exp 2 (02_arch): CPU Cache Spatial Locality (i-j-k vs i-k-j) ----
 void RunCacheLocalityExp(std::ostream& out, std::ostream& csv) {
   constexpr int kN = 384;
   std::vector<float> a(kN * kN, 1.0f);
@@ -118,16 +118,16 @@ void RunCacheLocalityExp(std::ostream& out, std::ostream& csv) {
   (void)sink2;
 
   const double speedup = ijk_ms / std::max(ikj_ms, 1e-6);
-  out << "[L0B] CPU Cache Locality (Single-Thread 384x384 FP32 GEMM)\n"
+  out << "[Exp 2] CPU Cache Locality (Single-Thread 384x384 FP32 GEMM)\n"
       << "  Naive i-j-k (Strided B)  : " << ijk_ms << " ms\n"
       << "  Cache i-k-j (Contiguous) : " << ikj_ms << " ms\n"
       << "  Speedup                  : " << speedup << "x\n\n";
 
-  csv << "L0B,gemm_ijk_strided," << ijk_ms << ",ms,1.00\n";
-  csv << "L0B,gemm_ikj_contiguous," << ikj_ms << ",ms," << speedup << "\n";
+  csv << "02_arch,gemm_ijk_strided," << ijk_ms << ",ms,1.00\n";
+  csv << "02_arch,gemm_ikj_contiguous," << ikj_ms << ",ms," << speedup << "\n";
 }
 
-// ---- Exp 3 (L0C): Floating-Point Traps (Overflow & Precision Loss) ----
+// ---- Exp 3 (03_fp): Floating-Point Traps (Overflow & Precision Loss) ----
 void RunFloatingPointExp(std::ostream& out, std::ostream& csv) {
   // 1) FP16 max is 65504.0; exp(12.0) = 162754.8 -> overflows FP16 to +Inf!
   const float x_large = 12.0f;
@@ -145,7 +145,7 @@ void RunFloatingPointExp(std::ostream& out, std::ostream& csv) {
   }
   const double lost_sum = fp64_acc - static_cast<double>(fp32_acc);
 
-  out << "[L0C] Floating-Point Precision & Overflow Traps\n"
+  out << "[Exp 3] Floating-Point Precision & Overflow Traps\n"
       << "  Softmax exp(12.0) raw    : " << exp_raw
       << (fp16_overflow ? " (> 65504 -> FP16 Inf/NaN!)" : " (ok)") << "\n"
       << "  Softmax exp(x - max)     : " << exp_safe << " (numerically safe)\n"
@@ -153,7 +153,7 @@ void RunFloatingPointExp(std::ostream& out, std::ostream& csv) {
       << " (lost=" << lost_sum << " vs exact FP64=" << fp64_acc << ")\n\n";
 
   csv << std::fixed << std::setprecision(3);
-  csv << "L0C,fp32_swallow_error," << lost_sum << ",abs_err,1.00\n";
+  csv << "03_fp,fp32_swallow_error," << lost_sum << ",abs_err,1.00\n";
 }
 
 }  // namespace
@@ -178,11 +178,11 @@ int main(int argc, char** argv) {
   }
 
   std::cout << std::fixed << std::setprecision(2);
-  std::cout << "=== hetero-runtime-lab | L0 Hardware Foundations Micro-Benchmarks ===\n\n";
+  std::cout << "=== hetero-runtime-lab | Hardware Foundations Micro-Benchmarks ===\n\n";
 
   std::ostringstream csv;
   csv << std::fixed << std::setprecision(3);
-  csv << "level,experiment,value,unit,speedup\n";
+  csv << "topic,experiment,value,unit,speedup\n";
 
   RunFalseSharingExp(std::cout, csv);
   RunCacheLocalityExp(std::cout, csv);
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
 #ifdef HRL_HAS_CUDA
   RunCudaFoundationBenchmarks(std::cout, csv);
 #else
-  std::cout << "[L0D] CUDA Coalescing & Bank Conflict skipped (build with --preset cuda-release)\n\n";
+  std::cout << "[Exp 4-5] CUDA Coalescing & Bank Conflict skipped (build with --preset cuda-release)\n\n";
 #endif
 
   if (write_file && !out_path.empty()) {
@@ -203,7 +203,7 @@ int main(int argc, char** argv) {
     std::ofstream ofs(fs_path);
     if (ofs.is_open()) {
       ofs << csv.str();
-      std::cout << "Saved L0 benchmark CSV -> " << out_path << "\n";
+      std::cout << "Saved foundations benchmark CSV -> " << out_path << "\n";
     }
   }
 

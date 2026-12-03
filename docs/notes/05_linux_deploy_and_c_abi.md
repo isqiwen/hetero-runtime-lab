@@ -1,6 +1,6 @@
-# L0E：Linux 库部署、C ABI 边界与多卡并行基础
+# 05. Linux 静/动态库部署与 C ABI 边界
 
-核心目标：掌握 Linux 静态/动态库构建与符号排错方法、工业级 Runtime SDK 的 C ABI 设计规范，以及多卡分布式推理的基本通信模型。
+核心目标：掌握 Linux 静态库与动态库的链接、符号可见性及部署排错方法，理解芯片 Runtime SDK 对外暴露稳定 C ABI 的工程规范。
 
 ---
 
@@ -45,36 +45,7 @@ flowchart LR
 
 ---
 
-## 3. 多卡分布式推理基础（DP / TP / PP）
+## 3. 仓库构建与验证入口
 
-当单卡显存容量或吞吐无法满足大语言模型部署需求时，通常采用三类并行策略或其组合：
-
-```mermaid
-flowchart TD
-    subgraph DP["DP 数据并行（每卡持有完整模型副本）"]
-        D1["设备 0：完整模型 <- 请求 1"]
-        D2["设备 1：完整模型 <- 请求 2"]
-    end
-    subgraph TP["TP 张量并行（单层权重按行/列切分）"]
-        T1["设备 0：计算局部权重"] <-- "每层需执行 2 次 AllReduce\n依赖高带宽卡间互联" --> T2["设备 1：计算局部权重"]
-    end
-    subgraph PP["PP 流水线并行（按网络层数切分）"]
-        P1["设备 0：Layer 0–15"] -- "点对点传递激活张量\n通信量小但存在流水线气泡" --> P2["设备 1：Layer 16–31"]
-    end
-```
-
-| 并行策略 | 切分对象 | 卡间通信开销 | 主要收益 | 适用互联条件 |
-|---|---|---|---|---|
-| **DP（数据并行）** | 输入请求 / Batch | 推理阶段接近零 | 线性扩展系统总吞吐 | 任意互联（单卡可容纳模型） |
-| **TP（张量并行）** | 单层 GEMM 权重 | 高（每层 2 次集合通信 `AllReduce`） | 降低单请求延迟并分摊显存 | 机内高速互联（NVLink / 芯片高速互连接口） |
-| **PP（流水线并行）** | Transformer 层 | 低（相邻阶段点对点传输激活） | 跨节点扩展显存容量 | 跨机高速网络（RDMA / InfiniBand） |
-
-- **通信计算重叠（Compute-Comm Overlap）**：Runtime 可将集合通信切分为细粒度分片并提交至独立通信 Stream，与下一分片计算并行执行，其底层调度思想与片上 DMA/Cube 双缓冲一致。
-
----
-
-## 4. 配套实验入口
-
-```bash
-make foundations
-```
+- CMake 顶层构建与预设：[CMakeLists.txt](../../CMakeLists.txt)、[CMakePresets.json](../../CMakePresets.json)
+- 基础微基准与检错入口：`make foundations`、`make asan`

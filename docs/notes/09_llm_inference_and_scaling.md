@@ -1,6 +1,6 @@
-# L4：大语言模型（LLM）推理引擎架构
+# 09. 大语言模型推理引擎与多卡并行扩展
 
-核心目标：掌握主流 Decoder-Only Transformer 的算子组成、Prefill 与 Decode 两阶段瓶颈差异，以及 FlashAttention 与 Paged KV Cache 的核心机制。
+核心目标：掌握主流 Decoder-Only Transformer 的算子组成、Prefill 与 Decode 两阶段瓶颈差异、FlashAttention 与 Paged KV Cache 机制，以及多卡并行推理的通信模型。
 
 ---
 
@@ -74,7 +74,35 @@ flowchart LR
 
 ---
 
-## 5. 仓库代码映射
+## 5. 多卡分布式推理扩展（DP / TP / PP）
+
+当单卡显存容量或吞吐无法满足大语言模型部署需求时，通常采用以下三类并行策略或其组合：
+
+```mermaid
+flowchart TD
+    subgraph DP["DP 数据并行（每卡持有完整模型副本）"]
+        D1["设备 0：完整模型 <- 请求 1"]
+        D2["设备 1：完整模型 <- 请求 2"]
+    end
+    subgraph TP["TP 张量并行（单层权重按行/列切分）"]
+        T1["设备 0：计算局部权重"] <-- "每层需执行 2 次 AllReduce\n依赖高带宽卡间互联" --> T2["设备 1：计算局部权重"]
+    end
+    subgraph PP["PP 流水线并行（按网络层数切分）"]
+        P1["设备 0：Layer 0–15"] -- "点对点传递激活张量\n通信量小但存在流水线气泡" --> P2["设备 1：Layer 16–31"]
+    end
+```
+
+| 并行策略 | 切分对象 | 卡间通信开销 | 主要收益 | 适用互联条件 |
+|---|---|---|---|---|
+| **DP（数据并行）** | 输入请求 / Batch | 推理阶段接近零 | 线性扩展系统总吞吐 | 任意互联（单卡可容纳模型） |
+| **TP（张量并行）** | 单层 GEMM 权重 | 高（每层 2 次集合通信 `AllReduce`） | 降低单请求延迟并分摊显存 | 机内高速互联（NVLink / 芯片高速互连接口） |
+| **PP（流水线并行）** | Transformer 层 | 低（相邻阶段点对点传输激活） | 跨节点扩展显存容量 | 跨机高速网络（RDMA / InfiniBand） |
+
+- **通信计算重叠（Compute-Comm Overlap）**：Runtime 可将集合通信切分为细粒度分片并提交至独立通信 Stream，与下一分片计算并行执行，其底层调度思想与片上 DMA/Cube 双缓冲一致。
+
+---
+
+## 6. 仓库代码映射
 
 - Prefill 与 Decode 算术强度基准对比：[bench_gemm.cpp](../../benchmarks/bench_gemm.cpp)
 - Milestone 4 极简推理引擎规划：[workloads/tiny_llm/README.md](../../workloads/tiny_llm/README.md)
