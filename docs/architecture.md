@@ -16,9 +16,12 @@ flowchart TD
     RT["5. Runtime Executor：缓存分配器 / 多 Stream 与 Fence / Paged KV Cache"]
 
     subgraph HAL["统一硬件抽象层 IDevice"]
-        CPU["CPU 后端\nFP32 参考基准"]
-        CUDA["CUDA 后端\nGPU 实机执行"]
-        NPU["SimNPU 后端\n虚拟 NPU 功能与周期仿真"]
+        CPU["`CPU 后端
+        FP32 参考基准`"]
+        CUDA["`CUDA 后端
+        GPU 实机执行`"]
+        NPU["`SimNPU 后端
+        虚拟 NPU 功能与周期仿真`"]
     end
 
     OBS["观测与验证：GoldenVerifier (Cosine/SNR) + Perfetto Tracer + Roofline"]
@@ -70,16 +73,24 @@ classDiagram
 
 ```mermaid
 flowchart LR
-    Host["Host Runtime\n提交 CommandPacket"] --> RB["RingBuffer\n命令队列与 Doorbell"]
-    RB --> PCIE["PCIe DMA\n(~25 GB/s)"]
-    RB --> DMA["片上 DMA\n(512 GB/s, 256B 对齐)"]
-    RB --> CUBE["Cube 矩阵单元\n(16T FP32 / 64T FP16)"]
-    RB --> VEC["Vector 向量单元\n(Norm / RoPE / Act)"]
-    RB --> SYNC["Sync 同步单元\n(Fence Signal/Wait)"]
+    Host["`Host Runtime
+    提交 CommandPacket`"] --> RB["`RingBuffer
+    命令队列与 Doorbell`"]
+    RB --> PCIE["`PCIe DMA
+    (~25 GB/s)`"]
+    RB --> DMA["`片上 DMA
+    (512 GB/s, 256B 对齐)`"]
+    RB --> CUBE["`Cube 矩阵单元
+    (16T FP32 / 64T FP16)`"]
+    RB --> VEC["`Vector 向量单元
+    (Norm / RoPE / Act)`"]
+    RB --> SYNC["`Sync 同步单元
+    (Fence Signal/Wait)`"]
 
     PCIE <--> HBM["片外 HBM"]
     DMA <--> HBM
-    DMA <--> SRAM["片上 SRAM (2MB)\nPing / Pong 双缓冲"]
+    DMA <--> SRAM["`片上 SRAM (2MB)
+    Ping / Pong 双缓冲`"]
     SRAM <--> CUBE
     SRAM <--> VEC
     SYNC -. 跨引擎同步 .-> DMA

@@ -28,9 +28,15 @@ Runtime 管理异构设备内存时，依赖 RAII（资源获取即初始化）�
 
 ```mermaid
 flowchart LR
-    U["unique_ptr\n独占所有权 | 零额外开销\n适用：IDevice 等单一所有权对象"]
-    S["shared_ptr\n共享引用计数 | 原子计数开销\n适用：Tensor 零拷贝共享 Buffer"]
-    V["裸指针 / span\n非拥有观察视图 | 零开销\n适用：热路径算子计算接口"]
+    U["`unique_ptr
+    独占所有权 | 零额外开销
+    适用：IDevice 等单一所有权对象`"]
+    S["`shared_ptr
+    共享引用计数 | 原子计数开销
+    适用：Tensor 零拷贝共享 Buffer`"]
+    V["`裸指针 / span
+    非拥有观察视图 | 零开销
+    适用：热路径算子计算接口`"]
 ```
 
 | 机制 | 核心原则 | 工程注意事项 |

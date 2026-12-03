@@ -39,8 +39,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Bug["芯片或仿真异常"] --> Acc["精度异常排查：\n1. 固定输入对比 CPU FP32 参考值\n2. 逐层二分定位首个发散算子\n3. 核查对齐、布局、同步与累加位宽"]
-    Bug --> Perf["性能异常排查：\n1. 通过 Perfetto 定位发射空隙与流水气泡\n2. 结合 Roofline 判定算力或带宽受限\n3. 按瓶颈类型实施对应优化"]
+    Bug["芯片或仿真异常"] --> Acc["`精度异常排查
+    1) 固定输入对比 CPU FP32 参考值
+    2) 逐层二分定位首个发散算子
+    3) 核查对齐、布局、同步与累加位宽`"]
+    Bug --> Perf["`性能异常排查
+    1) 通过 Perfetto 定位发射空隙与流水气泡
+    2) 结合 Roofline 判定算力或带宽受限
+    3) 按瓶颈类型实施对应优化`"]
 ```
 
 **早期软硬件协同调试常见根因**：
@@ -55,8 +61,11 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    OK["正向收益：\n减少中间张量 HBM 读写次数 + 降低 Kernel Launch 开销"]
-    BAD["负优化风险：\n过度融合导致寄存器溢出或 SRAM 压力过大（双缓冲退化）\n缺乏全局规划的布局转换引入额外 DMA 开销"]
+    OK["`正向收益
+    减少中间张量 HBM 读写次数 + 降低 Kernel Launch 开销`"]
+    BAD["`负优化风险
+    过度融合导致寄存器溢出或 SRAM 压力过大（双缓冲退化）
+    缺乏全局规划的布局转换引入额外 DMA 开销`"]
 ```
 
 - **工程原则**：优先融合访存密集型算子链（如 `Residual + RMSNorm`、`Bias + SiLU + Mul`）；常量权重布局转换在编译期离线完成，激活张量通过布局传播（Layout Propagation）尽量消除冗余转换。
@@ -67,9 +76,12 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    M1["动态请求 -> 缓存分配器 (Caching Allocator)\nSize-Class 分桶 + Split/Coalesce + 256B 对齐"]
-    M2["静态计算图 -> 静态内存规划 (Static Memory Planner)\n基于生命周期区间复用固定偏移，运行期零分配"]
-    PIT["异步回收风险：Host 侧逻辑释放 != Device 执行完毕\n必须绑定同步 Event 实现延迟回收 (Deferred Free)"]
+    M1["`动态请求 -> 缓存分配器 (Caching Allocator)
+    Size-Class 分桶 + Split/Coalesce + 256B 对齐`"]
+    M2["`静态计算图 -> 静态内存规划 (Static Memory Planner)
+    基于生命周期区间复用固定偏移，运行期零分配`"]
+    PIT["`异步回收风险：Host 侧逻辑释放 != Device 执行完毕
+    必须绑定同步 Event 实现延迟回收 (Deferred Free)`"]
     M1 --> PIT
 ```
 

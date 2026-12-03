@@ -8,11 +8,15 @@
 
 ```mermaid
 flowchart TD
-    S["现象：模型输出精度偏差或出现 NaN/Inf"] --> A["1. 固定随机种子与输入张量\n运行 CPU FP32 参考后端与目标设备"]
+    S["现象：模型输出精度偏差或出现 NaN/Inf"] --> A["`1) 固定随机种子与输入张量
+    运行 CPU FP32 参考后端与目标设备`"]
     A --> B{"输出是否包含 NaN 或 Inf ?"}
-    B -- 是 --> C["优先排查：除零、Softmax 未做 max 归一化\nFP16 数值上溢、未初始化设备内存"]
-    B -- 否 --> D["2. 逐层二分定位（Layer-wise Bisection）\n锁定首个余弦相似度低于阈值的算子"]
-    D --> E["3. 导出该算子输入张量与 CommandPacket\n构建独立单算子最小复现用例"]
+    B -- 是 --> C["`优先排查：除零、Softmax 未做 max 归一化
+    FP16 数值上溢、未初始化设备内存`"]
+    B -- 否 --> D["`2) 逐层二分定位（Layer-wise Bisection）
+    锁定首个余弦相似度低于阈值的算子`"]
+    D --> E["`3) 导出该算子输入张量与 CommandPacket
+    构建独立单算子最小复现用例`"]
     E --> F{"对照五类硬件高频根因逐项排查"}
     F --> R1["DMA 源/目的地址或长度未满足 256B 对齐"]
     F --> R2["上下游算子 Layout 不一致（如 ND 与 NZ 混用）"]
@@ -35,13 +39,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    P["现象：端到端吞吐或延迟未达预期"] --> T["1. 导出 Perfetto Trace（trace.json）\n观测 Host、PCIe DMA、片上 DMA 与计算引擎泳道"]
+    P["现象：端到端吞吐或延迟未达预期"] --> T["`1) 导出 Perfetto Trace（trace.json）
+    观测 Host、PCIe DMA、片上 DMA 与计算引擎泳道`"]
     T --> G{"硬件泳道是否存在显著空闲间隙？"}
-    G -- "算子间存在 Host 空隙" --> H["类型 A：Host 发射受限（Launch Bound）\n措施：算子融合、Graph Replay、消除多余同步"]
-    G -- "DMA 与计算交替串行" --> B["类型 B：流水线气泡（Pipeline Bubble）\n措施：启用双缓冲、细化 Fence 粒度、多 Stream 并发"]
-    G -- "硬件泳道接近饱和" --> R["2. 绘制热点算子 Roofline 图"]
-    R -- 位于左侧带宽斜坡 --> M["Memory-Bound（访存受限）\n措施：算子融合、W4A16 权重量化、优化合并访存"]
-    R -- 位于右侧平顶下方 --> C["Compute 利用率偏低\n措施：调整分块尺寸、消除 Bank 冲突、优化指令映射"]
+    G -- "算子间存在 Host 空隙" --> H["`类型 A：Host 发射受限（Launch Bound）
+    措施：算子融合、Graph Replay、消除多余同步`"]
+    G -- "DMA 与计算交替串行" --> B["`类型 B：流水线气泡（Pipeline Bubble）
+    措施：启用双缓冲、细化 Fence 粒度、多 Stream 并发`"]
+    G -- "硬件泳道接近饱和" --> R["2) 绘制热点算子 Roofline 图"]
+    R -- 位于左侧带宽斜坡 --> M["`Memory-Bound（访存受限）
+    措施：算子融合、W4A16 权重量化、优化合并访存`"]
+    R -- 位于右侧平顶下方 --> C["`Compute 利用率偏低
+    措施：调整分块尺寸、消除 Bank 冲突、优化指令映射`"]
 ```
 
 ---

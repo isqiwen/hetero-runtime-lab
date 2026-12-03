@@ -27,11 +27,15 @@
 ```mermaid
 flowchart TD
     G["Grid (单次 Kernel 启动的全局任务网格)"]
-    B0["Block (0,0)\n共享片上 Shared Memory\n支持块内 __syncthreads() 屏障同步"]
+    B0["`Block (0,0)
+    共享片上 Shared Memory
+    支持块内屏障同步 syncthreads`"]
     B1["Block (0,1)"]
-    W0["Warp 0 (32 个线程)\n硬件最小调度与执行单元，同周期执行相同指令"]
+    W0["`Warp 0 (32 个线程)
+    硬件最小调度与执行单元，同周期执行相同指令`"]
     W1["Warp 1 (32 个线程)"]
-    T["Thread 0 .. Thread 31\n拥有独立私有寄存器 (Registers)"]
+    T["`Thread 0 .. Thread 31
+    拥有独立私有寄存器 (Registers)`"]
 
     G --> B0
     G --> B1

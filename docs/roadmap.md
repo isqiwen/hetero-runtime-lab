@@ -8,12 +8,24 @@
 
 ```mermaid
 flowchart LR
-    M0["M0 工程基座 (已完成)\nHAL + CPU/SimNPU/CUDA\nTrace + Verifier + Roofline"]
-    M1["M1 运行时核心\n缓存内存池 + 静态规划\n异步 Stream 与 Fence"]
-    M2["M2 算子与量化\nGEMM 多级优化\nFlashAttn + W4A16/W8A8"]
-    M3["M3 图 IR 与编译 Pass\n算子融合与 SRAM 拆分\n布局优化 + 指令 Lowering"]
-    M4["M4 极简 LLM 闭环\nPrefill/Decode\nPaged KV + 故障注入验证"]
-    M5["M5+ 进阶扩展\nMLIR / Triton / TensorCore\nContinuous Batching"]
+    M0["`M0 工程基座 (已完成)
+    HAL + CPU/SimNPU/CUDA
+    Trace + Verifier + Roofline`"]
+    M1["`M1 运行时核心
+    缓存内存池 + 静态规划
+    异步 Stream 与 Fence`"]
+    M2["`M2 算子与量化
+    GEMM 多级优化
+    FlashAttn + W4A16/W8A8`"]
+    M3["`M3 图 IR 与编译 Pass
+    算子融合与 SRAM 拆分
+    布局优化 + 指令 Lowering`"]
+    M4["`M4 极简 LLM 闭环
+    Prefill/Decode
+    Paged KV + 故障注入验证`"]
+    M5["`M5+ 进阶扩展
+    MLIR / Triton / TensorCore
+    Continuous Batching`"]
 
     M0 --> M1 --> M2 --> M3 --> M4 --> M5
 ```

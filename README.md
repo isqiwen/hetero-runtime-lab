@@ -12,9 +12,12 @@ flowchart TD
     IR["图编译层：Graph IR -> 算子融合 / SRAM 分块 / 布局优化 / 量化 / 指令 Lowering"]
     RT["运行时层：内存池 / 静态内存规划 / 异步 Stream 与 RingBuffer 调度"]
     HAL["硬件抽象层 (HAL)：Tensor / Buffer / CommandPacket / 同步原语"]
-    CPU["CPU 后端\nFP32 参考实现"]
-    CUDA["CUDA 后端\nGPU 实机执行"]
-    NPU["SimNPU 后端\nHBM-SRAM 与 DMA/Cube 仿真"]
+    CPU["`CPU 后端
+    FP32 参考实现`"]
+    CUDA["`CUDA 后端
+    GPU 实机执行`"]
+    NPU["`SimNPU 后端
+    HBM-SRAM 与 DMA/Cube 仿真`"]
     DBG["观测与验证：Perfetto Trace / Roofline 分析 / 数值校验"]
 
     WL --> IR --> RT --> HAL

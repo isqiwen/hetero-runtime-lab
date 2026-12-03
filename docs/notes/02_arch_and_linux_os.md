@@ -30,10 +30,12 @@ CPU 访问主存时以 **64 字节（16 个 FP32）** 为单位加载整个缓�
 ```mermaid
 flowchart LR
     subgraph Slow["可分页内存 (malloc)：引入一次额外的 CPU 中转拷贝"]
-        A1["用户态 Pageable 内存"] -- "CPU 拷贝至中转页" --> A2["驱动固定中转缓冲区\nStaging Buffer"] -- "PCIe DMA 传输" --> A3["设备 HBM"]
+        A1["用户态 Pageable 内存"] -- "CPU 拷贝至中转页" --> A2["`驱动固定中转缓冲区
+        Staging Buffer`"] -- "PCIe DMA 传输" --> A3["设备 HBM"]
     end
     subgraph Fast["锁页内存 (mlock / cudaMallocHost)：DMA 直接异步传输"]
-        B1["锁定物理页的 Host 内存\n(禁止操作系统换出)"] -- "PCIe DMA 直达\n支持与计算流重叠" --> B2["设备 HBM"]
+        B1["`锁定物理页的 Host 内存
+        (禁止操作系统换出)`"] -- "PCIe DMA 直达（可与计算重叠）" --> B2["设备 HBM"]
     end
 ```
 
@@ -48,8 +50,10 @@ flowchart LR
 ```mermaid
 flowchart TD
     APP["用户态 Runtime (C++)"]
-    IOCTL["低频控制面：ioctl() 系统调用\n用途：上下文初始化、大块显存映射、创建命令队列"]
-    MMAP["高频数据面：mmap() 内存映射\n将硬件 RingBuffer 与 Doorbell 寄存器直接映射至用户态虚拟地址空间"]
+    IOCTL["`低频控制面：ioctl() 系统调用
+    用途：上下文初始化、大块显存映射、创建命令队列`"]
+    MMAP["`高频数据面：mmap() 内存映射
+    将硬件 RingBuffer 与 Doorbell 寄存器映射至用户态`"]
     HW["算力芯片硬件"]
 
     APP -- "初始化阶段调用" --> IOCTL --> HW

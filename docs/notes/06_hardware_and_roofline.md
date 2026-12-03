@@ -34,11 +34,16 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    H["Host DRAM (DDR5)\n数十 GB/s | 大容量"]
-    PCIe["PCIe 总线\n约 25 GB/s (Gen4 x16)"]
-    HBM["Device HBM / 显存\n300–3000 GB/s"]
-    SRAM["片上 SRAM / SharedMem\n10+ TB/s | 数百 KB 至数 MB"]
-    PE["Cube / Tensor Core\n数十至数百 TFLOPS"]
+    H["`Host DRAM (DDR5)
+    数十 GB/s | 大容量`"]
+    PCIe["`PCIe 总线
+    约 25 GB/s (Gen4 x16)`"]
+    HBM["`Device HBM / 显存
+    300–3000 GB/s`"]
+    SRAM["`片上 SRAM / SharedMem
+    10+ TB/s | 数百 KB 至数 MB`"]
+    PE["`Cube / Tensor Core
+    数十至数百 TFLOPS`"]
 
     H <--> PCIe <--> HBM <--> SRAM <--> PE
 ```

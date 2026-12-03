@@ -61,8 +61,11 @@ jobs:
                   if not (md.parent / target).resolve().exists():
                       errors.append(f"Broken link in {md}: {target}")
               for idx, m in enumerate(re.finditer(r"```mermaid\n(.*?)```", text, re.S), 1):
-                  if any(tag in m.group(1) for tag in ("<br", "<b>", "<i>")):
+                  body = m.group(1)
+                  if any(tag in body for tag in ("<br", "<b>", "<i>")):
                       errors.append(f"HTML tag in Mermaid block #{idx} of {md}")
+                  if r"\n" in body:
+                      errors.append(f"Escaped \\n in Mermaid block #{idx} of {md}")
           if errors:
               print("\n".join(errors))
               sys.exit(1)

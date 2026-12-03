@@ -8,10 +8,19 @@
 
 ```mermaid
 flowchart LR
-    P1["基础篇（01–05）\nC++ 底层 / OS 与 Cache\n张量与浮点 / SIMD 与 GPU\nLinux 库部署与 C ABI"]
-    P2["硬件与运行时（06–07）\n异构硬件与 Roofline\n内存池 / 静态规划 / RingBuffer"]
-    P3["算子与 LLM 负载（08–09）\nGEMM / 双缓冲 / 布局 / 量化\nFlashAttn / PagedKV / 多卡并行"]
-    P4["编译器与协同调试（10–11）\nGraph IR / 优化 Pass / MLIR\nGolden Diff 与 Perfetto 剖析"]
+    P1["`基础篇（01–05）
+    C++ 底层 / OS 与 Cache
+    张量与浮点 / SIMD 与 GPU
+    Linux 库部署与 C ABI`"]
+    P2["`硬件与运行时（06–07）
+    异构硬件与 Roofline
+    内存池 / 静态规划 / RingBuffer`"]
+    P3["`算子与 LLM 负载（08–09）
+    GEMM / 双缓冲 / 布局 / 量化
+    FlashAttn / PagedKV / 多卡并行`"]
+    P4["`编译器与协同调试（10–11）
+    Graph IR / 优化 Pass / MLIR
+    Golden Diff 与 Perfetto 剖析`"]
 
     P1 --> P2 --> P3 --> P4
 ```
@@ -47,9 +56,12 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["1. 阅读对应章节图解文档\n掌握核心架构图、表格与公式"] --> B["2. 对照源码并运行实机实验\n执行 make foundations / demo / bench"]
-    B --> C["3. 结合 Roofline 与 Perfetto 复盘指标\n定位算力、带宽或调度瓶颈"]
-    C --> D["4. 进入下一章节或开展对应里程碑开发"]
+    A["`1) 阅读对应章节图解文档
+    掌握核心架构图、表格与公式`"] --> B["`2) 对照源码并运行实机实验
+    执行 make foundations / demo / bench`"]
+    B --> C["`3) 结合 Roofline 与 Perfetto 复盘指标
+    定位算力、带宽或调度瓶颈`"]
+    C --> D["4) 进入下一章节或开展对应里程碑开发"]
 ```
 
 ---

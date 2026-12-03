@@ -8,12 +8,18 @@
 
 ```mermaid
 flowchart LR
-    G0["原始 Graph IR\n（SSA DAG 表示）"]
-    P1["Pass 1：推导与化简\nShape/Layout 推导、常量折叠、DCE"]
-    P2["Pass 2：算子融合\n减少 HBM 访存与 Launch 次数"]
-    P3["Pass 3：算子拆分\n适配片上 SRAM 容量约束"]
-    P4["Pass 4：布局与量化\n消除冗余转换、W8A8/W4A16 改写"]
-    P5["Pass 5：静态规划与 Lowering\n分配内存偏移、生成 CommandPacket"]
+    G0["`原始 Graph IR
+    （SSA DAG 表示）`"]
+    P1["`Pass 1：推导与化简
+    Shape/Layout 推导、常量折叠、DCE`"]
+    P2["`Pass 2：算子融合
+    减少 HBM 访存与 Launch 次数`"]
+    P3["`Pass 3：算子拆分
+    适配片上 SRAM 容量约束`"]
+    P4["`Pass 4：布局与量化
+    消除冗余转换、W8A8/W4A16 改写`"]
+    P5["`Pass 5：静态规划与 Lowering
+    分配内存偏移、生成 CommandPacket`"]
 
     G0 --> P1 --> P2 --> P3 --> P4 --> P5
 ```
@@ -40,7 +46,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Big["大尺寸 GEMM（4096×4096）\n超出 2MB 片上 SRAM 容量"] --> T1["Tile(0,0) DMA + Cube"]
+    Big["`大尺寸 GEMM（4096×4096）
+    超出 2MB 片上 SRAM 容量`"] --> T1["Tile(0,0) DMA + Cube"]
     Big --> T2["Tile(0,1) DMA + Cube"]
     Big --> T3["后续分块流水调度"]
 ```
@@ -68,9 +75,12 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    L_TOP["高层计算图表示与优化（Graph Level）：图融合、布局优化、静态内存规划\n代表框架：XLA (HLO) / TVM (Relay, Relax) / MLIR (TOSA, StableHLO)"]
-    L_MID["中层张量与循环调度（Tensor & Loop Level）：分块 Tiling、向量化、双缓冲\n代表框架：MLIR (Linalg, Affine, SCF) / TVM (TensorIR) / Triton"]
-    L_LOW["底层目标代码生成（Codegen Level）：指令选择、寄存器分配、指令调度\n代表框架：LLVM IR -> PTX / x86 / 自研 NPU 目标指令集"]
+    L_TOP["`高层计算图表示与优化（Graph Level）：图融合、布局优化、静态内存规划
+    代表框架：XLA (HLO) / TVM (Relay, Relax) / MLIR (TOSA, StableHLO)`"]
+    L_MID["`中层张量与循环调度（Tensor & Loop Level）：分块 Tiling、向量化、双缓冲
+    代表框架：MLIR (Linalg, Affine, SCF) / TVM (TensorIR) / Triton`"]
+    L_LOW["`底层目标代码生成（Codegen Level）：指令选择、寄存器分配、指令调度
+    代表框架：LLVM IR -> PTX / x86 / 自研 NPU 目标指令集`"]
 
     L_TOP --> L_MID --> L_LOW
 ```

@@ -8,11 +8,21 @@
 
 ```mermaid
 flowchart LR
-    S0["V0 Naive\ni-j-k 跨步读取 B\n缓存命中率低"]
-    S1["V1 循环重排\ni-k-j 连续读取 B 与 C\n提升空间局部性"]
-    S2["V2 SRAM / Cache 分块\n按 Tm×Tn×Tk 分块\n提升数据片上复用"]
-    S3["V3 寄存器微块与向量化\nAVX2/FMA 或 float4\n减少片上访存指令"]
-    S4["V4 硬件矩阵核与双缓冲\nCube / Tensor Core\n重叠 DMA 与计算"]
+    S0["`V0 Naive
+    i-j-k 跨步读取 B
+    缓存命中率低`"]
+    S1["`V1 循环重排
+    i-k-j 连续读取 B 与 C
+    提升空间局部性`"]
+    S2["`V2 SRAM / Cache 分块
+    按 Tm×Tn×Tk 分块
+    提升数据片上复用`"]
+    S3["`V3 寄存器微块与向量化
+    AVX2/FMA 或 float4
+    减少片上访存指令`"]
+    S4["`V4 硬件矩阵核与双缓冲
+    Cube / Tensor Core
+    重叠 DMA 与计算`"]
 
     S0 --> S1 --> S2 --> S3 --> S4
 ```

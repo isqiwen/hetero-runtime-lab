@@ -8,13 +8,20 @@
 
 ```mermaid
 flowchart LR
-    OUT["outputs/"] --> T["traces/\nPerfetto 时间线 (*.trace.json)"]
-    OUT --> B["benchmarks/\n基准测试原始数据 (*.csv, *.json)"]
-    OUT --> P["plots/\n可视化图表 (*.png, *.svg)"]
-    OUT --> D["dumps/\n软硬件协同调试转储"]
-    OUT --> I["ir/\n计算图 IR 与内存规划导出 (*.ir, *.dot)"]
-    D --> DT["dumps/tensors/\n异常算子输入/输出张量快照"]
-    D --> DC["dumps/commands/\n硬件 CommandPacket 指令流日志"]
+    OUT["outputs/"] --> T["`traces/
+    Perfetto 时间线 (.trace.json)`"]
+    OUT --> B["`benchmarks/
+    基准测试原始数据 (.csv / .json)`"]
+    OUT --> P["`plots/
+    可视化图表 (.png / .svg)`"]
+    OUT --> D["`dumps/
+    软硬件协同调试转储`"]
+    OUT --> I["`ir/
+    计算图 IR 与内存规划 (.ir / .dot)`"]
+    D --> DT["`dumps/tensors/
+    异常算子输入/输出张量快照`"]
+    D --> DC["`dumps/commands/
+    硬件 CommandPacket 指令流日志`"]
 ```
 
 | 子目录 | 存放内容 | 推荐命名格式 | 生成入口 |

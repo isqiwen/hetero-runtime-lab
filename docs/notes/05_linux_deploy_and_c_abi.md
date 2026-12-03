@@ -9,8 +9,12 @@
 ```mermaid
 flowchart LR
     SRC["源码 (.cpp)"] -- "编译" --> OBJ["目标文件 (.o)"]
-    OBJ -- "ar 归档" --> A["静态库 (.a)\n链接期合入可执行文件\n部署无外部依赖，体积较大"]
-    OBJ -- "ld -shared" --> SO["动态库 (.so)\n运行期由动态链接器 ld.so 加载\n便于升级，但需严格管理 ABI 与路径"]
+    OBJ -- "ar 归档" --> A["`静态库 (.a)
+    链接期合入可执行文件
+    部署无外部依赖，体积较大`"]
+    OBJ -- "ld -shared" --> SO["`动态库 (.so)
+    运行期由动态链接器 ld.so 加载
+    便于升级，但需严格管理 ABI 与路径`"]
 ```
 
 ### Linux 部署常见问题与诊断命令
@@ -31,10 +35,11 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph Bad["直接跨 .so 暴露 C++ 类与 STL（存在 ABI 兼容风险）"]
-        B1["调用方（GCC 11 / 不同 STL 配置）"] -- "Name Mangling 差异\nSTL 布局不一致\n异常跨库传播崩溃" --> B2["SDK 动态库（GCC 14）"]
+        B1["调用方（GCC 11 / 不同 STL 配置）"] -- "Name Mangling 与 STL 布局差异、异常跨库崩溃" --> B2["SDK 动态库（GCC 14）"]
     end
     subgraph Good["标准工程方案：内部 C++20 + 边界纯 C ABI"]
-        G1["C++ / Python ctypes / Rust / Go"] -- "extern C + 不透明句柄 hrl_device_t*\n+ 整型错误码 hrl_status_t" --> G2["libhrl_runtime.so\n（内部自由使用 C++20）"]
+        G1["C++ / Python ctypes / Rust / Go"] -- "extern C + 不透明句柄 + 整型错误码" --> G2["`libhrl_runtime.so
+        （内部自由使用 C++20）`"]
     end
 ```
 

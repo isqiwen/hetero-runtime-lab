@@ -9,10 +9,12 @@
 ```mermaid
 flowchart TD
     X["输入隐藏状态 [B, S, D]"] --> N1["RMSNorm（访存受限）"]
-    N1 --> QKV["Q / K / V 线性投影 GEMM\nPrefill：算力受限 | Decode：带宽受限"]
+    N1 --> QKV["`Q / K / V 线性投影 GEMM
+    Prefill：算力受限 | Decode：带宽受限`"]
     QKV --> ROPE["RoPE 旋转位置编码（访存受限）"]
     ROPE --> KV["KV Cache 更新与读取（显存容量与带宽核心开销）"]
-    KV --> ATTN["GQA Attention / FlashAttention\nPrefill：算力与片上 SRAM | Decode：KV 读取带宽"]
+    KV --> ATTN["`GQA Attention / FlashAttention
+    Prefill：算力与片上 SRAM | Decode：KV 读取带宽`"]
     ATTN --> OPROJ["O 线性投影 GEMM"]
     OPROJ --> ADD1["Residual Add（可与下一 RMSNorm 融合）"]
     X -. 残差旁路 .-> ADD1
@@ -47,7 +49,8 @@ flowchart LR
         A1["读取 Q, K (HBM)"] --> A2["计算 S=QK^T 并写回 HBM"] --> A3["读 S 做 Softmax 并写回 HBM"] --> A4["读 P, V 计算 O"]
     end
     subgraph Flash["FlashAttention：O(N) HBM 读写（片上闭环）"]
-        F1["分块载入 Q, K, V 至片上 SRAM"] --> F2["片上执行 Online Softmax\n增量维护局部最大值 m 与归一化分母 l"] --> F3["仅将最终输出 O 写回 HBM"]
+        F1["分块载入 Q, K, V 至片上 SRAM"] --> F2["`片上执行 Online Softmax
+        增量维护局部最大值 m 与归一化分母 l`"] --> F3["仅将最终输出 O 写回 HBM"]
     end
 ```
 
@@ -85,10 +88,10 @@ flowchart TD
         D2["设备 1：完整模型 <- 请求 2"]
     end
     subgraph TP["TP 张量并行（单层权重按行/列切分）"]
-        T1["设备 0：计算局部权重"] <-- "每层需执行 2 次 AllReduce\n依赖高带宽卡间互联" --> T2["设备 1：计算局部权重"]
+        T1["设备 0：计算局部权重"] <-- "每层 2 次 AllReduce（依赖高速互联）" --> T2["设备 1：计算局部权重"]
     end
     subgraph PP["PP 流水线并行（按网络层数切分）"]
-        P1["设备 0：Layer 0–15"] -- "点对点传递激活张量\n通信量小但存在流水线气泡" --> P2["设备 1：Layer 16–31"]
+        P1["设备 0：Layer 0–15"] -- "点对点传激活（通信小，有气泡）" --> P2["设备 1：Layer 16–31"]
     end
 ```
 
