@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "hrl: build debug",
+      "type": "shell",
+      "command": "cmake --preset debug && cmake --build --preset debug",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "hrl: test debug",
+      "type": "shell",
+      "command": "ctest --preset debug --output-on-failure",
+      "dependsOn": ["hrl: build debug"],
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

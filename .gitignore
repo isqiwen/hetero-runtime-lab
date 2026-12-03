@@ -46,8 +46,12 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Editors & IDEs
-.vscode/
+# Editors & IDEs (keep portable .vscode/ team configs, ignore local overrides)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
 .idea/
 .cache/
 compile_commands.json

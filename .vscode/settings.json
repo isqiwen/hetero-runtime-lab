@@ -1,0 +1,28 @@
+{
+  "cmake.configureOnOpen": false,
+  "cmake.copyCompileCommands": "${workspaceFolder}/build/compile_commands.json",
+  "clangd.arguments": [
+    "--compile-commands-dir=${workspaceFolder}/build",
+    "--background-index",
+    "--header-insertion=never"
+  ],
+  "editor.formatOnSave": true,
+  "[cpp]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+  },
+  "[cuda-cpp]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+  },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true
+  },
+  "search.exclude": {
+    "build/**": true,
+    "outputs/traces/*.trace.json": true,
+    "outputs/benchmarks/*.csv": true,
+    "outputs/plots/*.png": true,
+    "outputs/dumps/**/*.txt": true,
+    "outputs/dumps/**/*.bin": true
+  }
+}
