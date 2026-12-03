@@ -65,6 +65,19 @@ flowchart TD
 
 ---
 
+## 环境与依赖
+
+核心库 `hrl_core` 保持零第三方 C++ 依赖（不引入 Conan / vcpkg），基础工具链与可选组件如下：
+
+| 类别 | 依赖项 | 是否必需 | 说明 |
+|---|---|---|---|
+| **构建工具链** | Linux、CMake >= 3.24、Ninja、GCC >= 12 或 Clang >= 16 | 必需 | 编译 C++20 核心库与 CTest 测试 |
+| **C++ 第三方库** | 无 | — | 仅依赖 C++20 标准库与内置轻量测试框架 |
+| **并行与 GPU** | OpenMP；CUDA Toolkit >= 12.x | 可选 | CPU 多线程与 CUDA 后端；glibc >= 2.41 + CUDA 12.4 建议配合 Clang 19（`cuda-release` 默认） |
+| **Python 脚本** | Python >= 3.10；`numpy`、`matplotlib`（见 [tools/requirements.txt](tools/requirements.txt)） | 可选 | `inspect_trace.py` 仅使用标准库；`plot_roofline.py` 依赖绘图库 |
+
+---
+
 ## 快速开始
 
 所有运行产物默认输出至 [`outputs/`](outputs/README.md) 对应子目录（已由 `.gitignore` 排除，不污染仓库根目录）。默认构建预设为 `PRESET=cuda-release`，无 GPU 环境可指定 `PRESET=release`。
