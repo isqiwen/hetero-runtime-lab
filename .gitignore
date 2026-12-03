@@ -1,0 +1,56 @@
+# Build outputs
+/build/
+/out/
+/cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+
+# Dedicated runtime/profiling/debug outputs (keep folder skeleton & README)
+/outputs/*
+!/outputs/README.md
+!/outputs/traces/
+/outputs/traces/*
+!/outputs/traces/.gitkeep
+!/outputs/benchmarks/
+/outputs/benchmarks/*
+!/outputs/benchmarks/.gitkeep
+!/outputs/plots/
+/outputs/plots/*
+!/outputs/plots/.gitkeep
+!/outputs/dumps/
+/outputs/dumps/*
+!/outputs/dumps/tensors/
+/outputs/dumps/tensors/*
+!/outputs/dumps/tensors/.gitkeep
+!/outputs/dumps/commands/
+/outputs/dumps/commands/*
+!/outputs/dumps/commands/.gitkeep
+!/outputs/ir/
+/outputs/ir/*
+!/outputs/ir/.gitkeep
+
+# Guard against accidental root-level artifacts
+/*.trace.json
+/*.csv
+/*.png
+/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Editors & IDEs
+.vscode/
+.idea/
+.cache/
+compile_commands.json
+.DS_Store
+*.swp
+*~
