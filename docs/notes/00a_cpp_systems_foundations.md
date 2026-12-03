@@ -1,4 +1,4 @@
-# L0-A：现代 C++ 系统编程基础
+# L0A：现代 C++ 系统编程基础
 
 核心目标：精确控制内存布局与对齐、对象生命周期及多线程无锁同步，避免 Runtime 热路径上的隐藏开销与内存错误。
 
@@ -82,4 +82,4 @@ sequenceDiagram
 
 - RAII、移动语义与零拷贝 `Buffer`：[tensor.hpp](../../include/hrl/core/tensor.hpp)、[tensor.cpp](../../src/core/tensor.cpp)
 - 256B 对齐分配实现：[sim_npu_device.cpp](../../src/backends/sim_npu/sim_npu_device.cpp)
-- 伪共享实机对比实验：运行 `make foundations` 查看 `[L0-A]` 指标
+- 伪共享实机对比实验：运行 `make foundations` 查看 `[L0A]` 指标

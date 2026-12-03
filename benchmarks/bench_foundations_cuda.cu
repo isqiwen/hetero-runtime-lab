@@ -78,7 +78,7 @@ float MeasureKernelMs(LaunchFn&& launch, int warmup = 5, int iters = 20) {
 void RunCudaFoundationBenchmarks(std::ostream& out, std::ostream& csv) {
   int count = 0;
   if (cudaGetDeviceCount(&count) != cudaSuccess || count == 0) {
-    out << "[L0-D] No CUDA device detected.\n\n";
+    out << "[L0D] No CUDA device detected.\n\n";
     return;
   }
 
@@ -105,13 +105,13 @@ void RunCudaFoundationBenchmarks(std::ostream& out, std::ostream& csv) {
   const double coal_speedup = strided_ms / std::max(coalesced_ms, 1e-6f);
 
   out << std::fixed << std::setprecision(2);
-  out << "[L0-D1] CUDA Global Memory Coalescing (64MB Read + 64MB Write)\n"
+  out << "[L0D1] CUDA Global Memory Coalescing (64MB Read + 64MB Write)\n"
       << "  Strided (stride=32)      : " << strided_ms << " ms (" << strided_bw << " GB/s)\n"
       << "  Coalesced (stride=1)     : " << coalesced_ms << " ms (" << coalesced_bw << " GB/s)\n"
       << "  Speedup                  : " << coal_speedup << "x\n\n";
 
-  csv << "L0-D,cuda_strided_bw," << strided_bw << ",GB/s,1.00\n";
-  csv << "L0-D,cuda_coalesced_bw," << coalesced_bw << ",GB/s," << coal_speedup << "\n";
+  csv << "L0D,cuda_strided_bw," << strided_bw << ",GB/s,1.00\n";
+  csv << "L0D,cuda_coalesced_bw," << coalesced_bw << ",GB/s," << coal_speedup << "\n";
 
   // ---- 4b) Shared Memory Bank Conflict (4096x4096 Transpose) ----
   constexpr int kDim = 4096;
@@ -124,13 +124,13 @@ void RunCudaFoundationBenchmarks(std::ostream& out, std::ostream& csv) {
       [&] { TransposeSharedKernel<1><<<t_grid, t_block>>>(d_in, d_out, kDim, kDim); });
   const double bank_speedup = conflict_ms / std::max(padded_ms, 1e-6f);
 
-  out << "[L0-D2] CUDA Shared Memory Bank Conflict (4096x4096 Matrix Transpose)\n"
+  out << "[L0D2] CUDA Shared Memory Bank Conflict (4096x4096 Matrix Transpose)\n"
       << "  tile[32][32] (32-way)    : " << conflict_ms << " ms\n"
       << "  tile[32][33] (+1 Pad)    : " << padded_ms << " ms\n"
       << "  Speedup                  : " << bank_speedup << "x\n\n";
 
-  csv << "L0-D,cuda_bank_conflict," << conflict_ms << ",ms,1.00\n";
-  csv << "L0-D,cuda_bank_padded," << padded_ms << ",ms," << bank_speedup << "\n";
+  csv << "L0D,cuda_bank_conflict," << conflict_ms << ",ms,1.00\n";
+  csv << "L0D,cuda_bank_padded," << padded_ms << ",ms," << bank_speedup << "\n";
 
   cudaFree(d_in);
   cudaFree(d_out);

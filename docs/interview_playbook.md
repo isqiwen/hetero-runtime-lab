@@ -79,7 +79,7 @@ flowchart LR
 
 | 讨论主题 | 技术文档 | 对应代码与工具 |
 |---|---|---|
-| 底层 C++ / OS / 浮点 / 并行基础 | [L0-A 至 L0-E](learning_map.md) | `benchmarks/bench_foundations.cpp` |
+| 底层 C++ / OS / 浮点 / 并行基础 | [L0A 至 L0E](learning_map.md) | `benchmarks/bench_foundations.cpp` |
 | 硬件层级与 Roofline 分析 | [L1 硬件与 Roofline](notes/01_hardware_and_roofline.md) | `bench_gemm`、`tools/plot_roofline.py` |
 | Runtime 调度、命令队列与内存规划 | [L2 Runtime 与内存](notes/02_runtime_and_memory.md) | `include/hrl/hal/`、`src/runtime/` |
 | GEMM、双缓冲、布局与量化 | [L3 算子与量化](notes/03_gemm_layout_and_quant.md) | `src/backends/`、`src/kernels/` |

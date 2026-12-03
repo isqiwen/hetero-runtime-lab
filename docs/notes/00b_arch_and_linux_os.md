@@ -1,4 +1,4 @@
-# L0-B：计算机体系结构与 Linux 系统基础
+# L0B：计算机体系结构与 Linux 系统基础
 
 核心目标：理解缓存局部性、虚拟内存页管理以及用户态与内核态通信机制，建立底层性能分析与驱动交互的工程直觉。
 
@@ -81,4 +81,4 @@ flowchart TD
 
 - `i-k-j` 空间局部性参考实现：[cpu_device.cpp](../../src/backends/cpu/cpu_device.cpp)
 - PCIe 传输与片上 DMA 独立周期建模：[sim_npu_device.cpp](../../src/backends/sim_npu/sim_npu_device.cpp)
-- `i-j-k` 与 `i-k-j` 实机对比：运行 `make foundations` 查看 `[L0-B]` 指标
+- `i-j-k` 与 `i-k-j` 实机对比：运行 `make foundations` 查看 `[L0B]` 指标

@@ -33,11 +33,11 @@ flowchart TD
 | 阶段 | 文档 | 核心主题 |
 |---|---|---|
 | **总览** | [知识体系导图](docs/learning_map.md) | L0 至 L6 阶梯式知识结构与实践索引 |
-| **L0-A** | [现代 C++ 系统编程基础](docs/notes/00a_cpp_systems_foundations.md) | 内存对齐、伪共享、RAII、移动语义、无锁内存序与检错工具 |
-| **L0-B** | [计算机体系结构与 Linux 基础](docs/notes/00b_arch_and_linux_os.md) | Cache 局部性、锁页内存（Pinned Memory）、`mmap`/`ioctl`、中断与轮询 |
-| **L0-C** | [张量存储、浮点格式与算子数学](docs/notes/00c_math_tensor_and_fp.md) | Shape/Strides 视图、IEEE 754 浮点位宽、GEMM 与归一化算子分析 |
-| **L0-D** | [SIMD 与 GPU 并行计算基础](docs/notes/00d_parallel_simd_and_gpu.md) | OpenMP/AVX2、SIMT 线程层级、合并访存、Bank 冲突与占用率 |
-| **L0-E** | [Linux 库部署、C ABI 与多卡并行](docs/notes/00e_linux_deploy_abi_and_dist.md) | 静/动态库排错、`extern "C"` ABI 边界、DP/TP/PP 通信模型 |
+| **L0A** | [现代 C++ 系统编程基础](docs/notes/00a_cpp_systems_foundations.md) | 内存对齐、伪共享、RAII、移动语义、无锁内存序与检错工具 |
+| **L0B** | [计算机体系结构与 Linux 基础](docs/notes/00b_arch_and_linux_os.md) | Cache 局部性、锁页内存（Pinned Memory）、`mmap`/`ioctl`、中断与轮询 |
+| **L0C** | [张量存储、浮点格式与算子数学](docs/notes/00c_math_tensor_and_fp.md) | Shape/Strides 视图、IEEE 754 浮点位宽、GEMM 与归一化算子分析 |
+| **L0D** | [SIMD 与 GPU 并行计算基础](docs/notes/00d_parallel_simd_and_gpu.md) | OpenMP/AVX2、SIMT 线程层级、合并访存、Bank 冲突与占用率 |
+| **L0E** | [Linux 库部署、C ABI 与多卡并行](docs/notes/00e_linux_deploy_abi_and_dist.md) | 静/动态库排错、`extern "C"` ABI 边界、DP/TP/PP 通信模型 |
 | **L1** | [异构硬件与 Roofline 模型](docs/notes/01_hardware_and_roofline.md) | CPU/GPU/NPU 架构差异、存储层级带宽、Roofline 瓶颈判定 |
 | **L2** | [Runtime 架构、调度与内存管理](docs/notes/02_runtime_and_memory.md) | RingBuffer/Doorbell/Fence 交互、缓存内存池、静态内存规划 |
 | **L3** | [GEMM 优化、数据布局与量化](docs/notes/03_gemm_layout_and_quant.md) | 矩阵分块、双缓冲流水、RowMajor 与 FractalNZ、W8A8 与 W4A16 |

@@ -27,11 +27,11 @@ flowchart LR
 
 | 编号 | 文档 | 核心知识点 | 对应代码与实验 |
 |---|---|---|---|
-| **L0-A** | [现代 C++ 系统编程基础](notes/00a_cpp_systems_foundations.md) | 1. 内存对齐与 64B 伪共享<br>2. RAII、移动语义与智能指针开销<br>3. 无锁队列 `acquire`/`release` 内存序 | `tensor.{hpp,cpp}`、`bench_foundations`、`CMakePresets.json(asan)` |
-| **L0-B** | [计算机体系结构与 Linux 基础](notes/00b_arch_and_linux_os.md) | 1. Cache Line 与空间/时间局部性<br>2. 虚拟内存与锁页内存（Pinned Memory）<br>3. `ioctl`/`mmap` 通信与中断/轮询权衡 | `cpu_device.cpp`、`sim_npu_device.cpp`、`bench_foundations` |
-| **L0-C** | [张量存储、浮点格式与算子数学](notes/00c_math_tensor_and_fp.md) | 1. 一维连续存储与 `Shape`/`Strides` 视图<br>2. FP32/BF16/FP16/FP8/INT8 位宽与溢出<br>3. GEMM $2MNK$ 估算与归一化算子公式 | `types.cpp`、`tensor.cpp`、`verifier.cpp`、`bench_foundations` |
-| **L0-D** | [SIMD 与 GPU 并行计算基础](notes/00d_parallel_simd_and_gpu.md) | 1. OpenMP 核间并行与 AVX2 SIMD<br>2. GPU `Grid -> Block -> Warp(32) -> Thread`<br>3. 合并访存、SharedMem Bank 冲突与占用率 | `cpu_device.cpp`、`cuda_device.cu`、`bench_foundations_cuda.cu` |
-| **L0-E** | [Linux 库部署、C ABI 与多卡并行](notes/00e_linux_deploy_abi_and_dist.md) | 1. `.a`/`.so` 链接与 `ldd`/`nm`/`RPATH` 排错<br>2. `extern "C"` 不透明句柄与 ABI 稳定性<br>3. 多卡 DP/TP/PP 并行与通信计算重叠 | `CMakeLists.txt`、`Makefile`、`.github/workflows/ci.yml` |
+| **L0A** | [现代 C++ 系统编程基础](notes/00a_cpp_systems_foundations.md) | 1. 内存对齐与 64B 伪共享<br>2. RAII、移动语义与智能指针开销<br>3. 无锁队列 `acquire`/`release` 内存序 | `tensor.{hpp,cpp}`、`bench_foundations`、`CMakePresets.json(asan)` |
+| **L0B** | [计算机体系结构与 Linux 基础](notes/00b_arch_and_linux_os.md) | 1. Cache Line 与空间/时间局部性<br>2. 虚拟内存与锁页内存（Pinned Memory）<br>3. `ioctl`/`mmap` 通信与中断/轮询权衡 | `cpu_device.cpp`、`sim_npu_device.cpp`、`bench_foundations` |
+| **L0C** | [张量存储、浮点格式与算子数学](notes/00c_math_tensor_and_fp.md) | 1. 一维连续存储与 `Shape`/`Strides` 视图<br>2. FP32/BF16/FP16/FP8/INT8 位宽与溢出<br>3. GEMM $2MNK$ 估算与归一化算子公式 | `types.cpp`、`tensor.cpp`、`verifier.cpp`、`bench_foundations` |
+| **L0D** | [SIMD 与 GPU 并行计算基础](notes/00d_parallel_simd_and_gpu.md) | 1. OpenMP 核间并行与 AVX2 SIMD<br>2. GPU `Grid -> Block -> Warp(32) -> Thread`<br>3. 合并访存、SharedMem Bank 冲突与占用率 | `cpu_device.cpp`、`cuda_device.cu`、`bench_foundations_cuda.cu` |
+| **L0E** | [Linux 库部署、C ABI 与多卡并行](notes/00e_linux_deploy_abi_and_dist.md) | 1. `.a`/`.so` 链接与 `ldd`/`nm`/`RPATH` 排错<br>2. `extern "C"` 不透明句柄与 ABI 稳定性<br>3. 多卡 DP/TP/PP 并行与通信计算重叠 | `CMakeLists.txt`、`Makefile`、`.github/workflows/ci.yml` |
 
 ### 第二部分：L1 至 L6 领域进阶
 

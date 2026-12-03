@@ -1,4 +1,4 @@
-# L0-C：张量存储原理、浮点格式与算子数学
+# L0C：张量存储原理、浮点格式与算子数学
 
 核心目标：掌握多维张量的一维内存映射机制、IEEE 754 与低比特数据格式的数值边界，以及核心 AI 算子的计算量与访存量估算方法。
 
@@ -71,4 +71,4 @@ INT4 (4-bit) : [ 每字节打包 2 个 4-bit 数值 ]                      范�
 - 位宽计算（含 `INT4` 打包）与步长推导：[types.cpp](../../src/core/types.cpp)
 - 零拷贝 `Tensor::View()` 与连续性检测：[tensor.cpp](../../src/core/tensor.cpp)
 - 数值一致性校验器：[verifier.cpp](../../src/debug/verifier.cpp)
-- 浮点溢出与大数吞噬小数实测：运行 `make foundations` 查看 `[L0-C]` 指标
+- 浮点溢出与大数吞噬小数实测：运行 `make foundations` 查看 `[L0C]` 指标
